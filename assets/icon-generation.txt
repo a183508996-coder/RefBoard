@@ -1,0 +1,6 @@
+Tool: built-in image_gen (not CLI).
+Final edit prompt:
+Precise icon edit. Keep the bald eagle illustration EXACTLY as it is: same engraved black and ivory head, eye, hooked beak, neck, chest, position, size and silhouette. Change ONLY the background. Every background pixel must be the same single uniform flat solid deep teal color #08677A, from edge to edge of this square. Remove all variation, vignettes, gradients, grain, shading and blotches from the backdrop. Keep the entire image fully opaque, with the eagle unchanged. Single square application icon, no text or additional elements.
+
+Input: the previously approved generated bald eagle icon.
+PNG from the image-generation tool is preserved. ICO conversion only resizes and encodes the image; it adds no new visual elements.

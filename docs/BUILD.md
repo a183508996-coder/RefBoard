@@ -1,0 +1,59 @@
+# 开发、验证与打包
+
+## 环境
+
+- Windows 10/11 x64。
+- Node.js 22.12+，npm。
+- Electron 45.5.0 与 electron-builder 26.18.0，由 lockfile 固定。
+- Windows PowerShell 用于生成多尺寸 ICO、写入并验证 EXE 图标资源。
+
+```powershell
+npm ci
+npm test
+npm start
+```
+
+## 文件夹绿色版
+
+```powershell
+npm run pack
+```
+
+产物：`dist/RefBoard/RefBoard.exe`。需要连同该目录的 DLL、resources 和其他文件一起分发。
+
+如果电脑已有本项目绿色运行时，可以复用：
+
+```powershell
+$env:REFBOARD_ELECTRON_RUNTIME = 'C:\path\to\RefBoard'
+npm run pack
+```
+
+打包脚本会检查输出目录边界，复制运行时、应用代码及 HEIC 模块，再嵌入 16/24/32/48/64/128/256 像素图标并验证资源。不会修改输入运行时目录。
+
+## 单文件 EXE
+
+```powershell
+npm run dist:exe
+```
+
+先构建上述目录，再使用 electron-builder portable 目标封装为 `release/RefBoard-0.2.2-x64.exe`。此文件无需安装；启动时释放运行文件，应用设置仍保存在当前 Windows 用户的应用数据目录。
+
+单文件不是把 Electron 变成原生小程序，文件体积仍包含 Chromium、Electron 和解码依赖。首次解包也会占用临时磁盘空间。
+
+## 检查
+
+- `npm test`：工程校验、几何、保存失败保护、另存为、快捷键/偏好和全景识别的核心测试。
+- `tests/renderer-smoke.js`：通过应用已有的 `--script` 诊断入口执行实际 Electron 集成检查。使用 `REFBOARD_TEST_USER_DATA` 指向独立测试目录，避免触碰正式用户偏好。
+- 发行 EXE 必须实际启动验证，检查图标、设置反馈、工程/媒体与退出。
+
+`--script`、`--demo`、`--snap`、`--exit-after` 是原应用保留的本地诊断入口；不要使用来源不明的脚本参数。
+
+## 仓库与 Release 分工
+
+- `main`：当前稳定程序源代码与用户文档。
+- `develop`：后续开发。
+- 不提交 `node_modules/`、`dist/`、`release/`、用户工程、缓存或凭据。
+- 大型 EXE/ZIP 作为 GitHub Release 附件，不放进 Git 历史。
+- Release 包含单文件 EXE、文件夹 ZIP、SHA256SUMS 与发行说明。
+
+构建使用 `package-lock.json`，依赖版本发生变化时应同时更新锁文件并重新验证。

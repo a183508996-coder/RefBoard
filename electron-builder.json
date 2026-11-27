@@ -1,0 +1,12 @@
+{
+  "appId": "local.refboard",
+  "productName": "RefBoard",
+  "directories": { "output": "release" },
+  "artifactName": "RefBoard-${version}-${arch}.${ext}",
+  "win": {
+    "target": [{ "target": "portable", "arch": ["x64"] }],
+    "icon": "assets/refboard-icon.ico",
+    "signAndEditExecutable": false
+  },
+  "portable": { "requestExecutionLevel": "user" }
+}

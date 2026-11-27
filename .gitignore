@@ -1,0 +1,12 @@
+node_modules/
+dist/
+release/
+*.log
+snap.png
+.env
+.env.*
+*.refboard
+captures/
+test-userdata/
+.DS_Store
+Thumbs.db

@@ -1,0 +1,44 @@
+{
+  "name": "refboard",
+  "version": "0.2.2",
+  "description": "Reference board for images and video, built on Electron",
+  "main": "main.js",
+  "author": {
+    "email": "1835089966@qq.com",
+    "name": "a183508996-coder"
+  },
+  "license": "MIT",
+  "scripts": {
+    "start": "electron .",
+    "test": "node --test tests/*.test.cjs",
+    "dist": "node pack.js",
+    "pack": "node pack.js",
+    "dist:exe": "node tools/build-exe.js"
+  },
+  "devDependencies": {
+    "electron": "45.5.0",
+    "electron-builder": "26.18.0"
+  },
+  "build": {
+    "appId": "local.refboard",
+    "productName": "RefBoard",
+    "files": [
+      "main.js",
+      "project-store.js",
+      "preferences.js",
+      "panorama-info.js",
+      "preload.js",
+      "ocr.ps1",
+      "renderer/**/*",
+      "assets/**/*",
+      "package.json"
+    ],
+    "win": {
+      "icon": "assets/refboard-icon.ico",
+      "target": "portable"
+    }
+  },
+  "dependencies": {
+    "heic-decode": "^2.1.0"
+  }
+}
