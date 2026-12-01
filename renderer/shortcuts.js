@@ -6,6 +6,7 @@
     ['board.undo', '画布', '撤销上一笔', 'Ctrl+Z'],
     ['board.folder', '画布', '新建文件夹', 'Ctrl+G'],
     ['board.save', '画布', '保存工程', 'Ctrl+S'],
+    ['board.new', '画布', '新建画布', 'Ctrl+N'],
     ['board.saveAs', '画布', '另存为', 'Ctrl+Shift+S'],
     ['board.add', '画布', '添加素材', 'Ctrl+O'],
     ['board.open', '画布', '打开工程', 'Ctrl+J'],

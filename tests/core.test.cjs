@@ -82,9 +82,40 @@ test('Save As opens a new dialog even with a current path; cancel preserves file
     await save({}, { items: [], note: 'copy' }, original, true)
     assert.equal(dialogs.length, 1)
     assert.equal(JSON.parse(await fs.readFile(original)).note, 'original')
+    const reopen = handlers.get('project:open')
+    const reopened = await reopen({}, original)
+    assert.equal(reopened.path, original)
+    assert.equal(reopened.data.note, 'original')
+    const legacy = path.join(dir, 'legacy.refboard')
+    await fs.writeFile(legacy, '\uFEFF' + JSON.stringify({version:3,items:[{id:1,path:'C:/image.png'}]}))
+    assert.equal((await reopen({}, legacy)).data.items[0].type, 'image')
+    await assert.rejects(reopen({}, 'relative.refboard'), /本地/)
+    await fs.writeFile(path.join(dir,'broken.refboard'), '{broken')
+    await assert.rejects(reopen({}, path.join(dir,'broken.refboard')))
     assert.equal(JSON.parse(await fs.readFile(path.join(dir, 'copy.refboard'))).note, 'copy')
     cancel = true
     assert.equal(await save({}, { items: [], note: 'cancel' }, original, true), null)
     assert.equal(JSON.parse(await fs.readFile(original)).note, 'original')
+    cancel = false
+    handlers.get('project:new')()
+    const dialogCount = dialogs.length
+    await save({}, { items: [], note: 'new canvas' }, null)
+    assert.equal(dialogs.length, dialogCount + 1)
+    assert.equal(JSON.parse(await fs.readFile(original)).note, 'original')
   } finally { await fs.rm(dir, { recursive: true, force: true }) }
+})
+
+test('new canvas cancel preserves work; confirmed reset clears the old project path', async () => {
+  const source = await fs.readFile(path.resolve(__dirname,'../renderer/app.js'),'utf8')
+  const functionSource = source.slice(source.indexOf('async function newBoard()'),source.indexOf('async function openProject('))
+  const calls = [], state = {projectPath:'old.refboard'}
+  let confirmed = false
+  const context = { state, commitAllTextEdits(){}, hasUnsavedChanges:()=>true,
+    window:{api:{confirmDiscard:async()=>confirmed,newProject:async()=>calls.push('new-path')}},
+    loadBoard:async()=>calls.push('blank-board'),setProjectLabel:value=>calls.push(value),toast(){} }
+  vm.createContext(context);vm.runInContext(functionSource,context)
+  assert.equal(await context.newBoard(),false)
+  assert.deepEqual(calls,[]);assert.equal(state.projectPath,'old.refboard')
+  confirmed=true;assert.equal(await context.newBoard(),true)
+  assert.deepEqual(calls,['new-path','blank-board',null]);assert.equal(state.projectPath,null)
 })

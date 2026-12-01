@@ -71,6 +71,7 @@ void main() {
   let sU = null
   let snapCanvas = null
   let srcEl = null
+  let liveSource = null
 
   let open = false
   let raf = 0
@@ -331,15 +332,33 @@ void main() {
     }
     pitch = clamp(pitch, -1.45, 1.45)
 
+    if (liveSource && liveSource.update()) {
+      srcEl = liveSource.source()
+      texW = srcEl.videoWidth || srcEl.width
+      texH = srcEl.videoHeight || srcEl.height
+      gl.activeTexture(gl.TEXTURE0)
+      gl.bindTexture(gl.TEXTURE_2D, tex)
+      gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl)
+    }
     resize()
     drawOnce(canvas.width, canvas.height)
 
     raf = 0
-    if (autoRotate || dragging || Math.abs(vx) > 0.00002 || Math.abs(vy) > 0.00002) requestRender()
+    if (liveSource?.playing() || autoRotate || dragging || Math.abs(vx) > 0.00002 || Math.abs(vy) > 0.00002) requestRender()
   }
 
   function requestRender() {
     if (open && !raf) raf = requestAnimationFrame(frame)
+  }
+
+  function refreshVideoFrame() {
+    if (!open || !liveSource) return
+    if (liveSource.playing()) { requestRender(); return }
+    // A paused seek is a complete visual update, not an animation. Draw now
+    // rather than waiting for a playback/animation callback to wake the canvas.
+    cancelAnimationFrame(raf)
+    raf = 0
+    frame(performance.now())
   }
 
   // ------------------------------------------------------------------------
@@ -421,7 +440,18 @@ void main() {
   // mode: 'auto' | '1x' | '2x' | '3x'   (targetW overrides everything)
   function snapshot(targetW, mode) {
     if (!open || !gl) return null
+    if (liveSource) {
+      liveSource.pause()
+      srcEl = liveSource.source(true)
+      texW = srcEl.videoWidth || srcEl.width
+      texH = srcEl.videoHeight || srcEl.height
+    }
     if (!initSnapGL()) return null
+    if (liveSource) {
+      sgl.activeTexture(sgl.TEXTURE0)
+      sgl.bindTexture(sgl.TEXTURE_2D, stex)
+      sgl.texImage2D(sgl.TEXTURE_2D, 0, sgl.RGBA, sgl.RGBA, sgl.UNSIGNED_BYTE, srcEl)
+    }
 
     const cw = Math.max(1, canvas.clientWidth)
     const ch = Math.max(1, canvas.clientHeight)
@@ -438,6 +468,8 @@ void main() {
     else if (mode === '1x') want = displayPx
     else if (mode === '2x') want = displayPx * 2
     else if (mode === '3x') want = displayPx * 3
+    else if (mode === '4k') want = 3840
+    else if (mode === '8k') want = 7680
     else want = Math.max(displayPx * 2, spanTexels * 1.6, 3200)
 
     const limit = Math.min(8192, maxTex)
@@ -446,6 +478,10 @@ void main() {
     if (outH > 8192) {
       outH = 8192
       outW = Math.round(outH * aspect)
+    }
+    if (outW * outH > 33554432) {
+      const scale = Math.sqrt(33554432 / (outW * outH))
+      outW = Math.floor(outW * scale); outH = Math.floor(outH * scale)
     }
 
     const t0 = performance.now()
@@ -579,6 +615,7 @@ void main() {
     // Swallow everything else so board shortcuts don't fire behind the viewer
     e.stopPropagation()
     const action = Shortcuts.action('全景查看', e)
+    if (e.target.closest?.('input,select,button') && action !== 'pano.close') return
     if (action === 'pano.close') {
       e.preventDefault()
       close()
@@ -607,8 +644,9 @@ void main() {
     requestRender()
   }
 
-  async function openView(path, srcUrl) {
+  async function openView(path, srcUrl, provider = null) {
     if (!path) return
+    close(!!provider)
     if (!initGL()) {
       alert('当前显卡不支持 WebGL，无法显示全景图')
       return
@@ -624,7 +662,18 @@ void main() {
     autoBtn.classList.remove('on')
 
     try {
-      await loadTexture(path, srcUrl, token)
+      if (provider) {
+        liveSource = provider
+        srcEl = provider.source()
+        texW = srcEl.videoWidth || srcEl.width
+        texH = srcEl.videoHeight || srcEl.height
+        maxTex = gl.getParameter(gl.MAX_TEXTURE_SIZE)
+        if (texW > maxTex || texH > maxTex) throw Error('素材超过显卡纹理上限，请先导出较低分辨率的视频')
+        gl.activeTexture(gl.TEXTURE0)
+        gl.bindTexture(gl.TEXTURE_2D, tex)
+        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, srcEl)
+        document.getElementById('pano-video-controls').hidden = false
+      } else await loadTexture(path, srcUrl, token)
     } catch (err) {
       if (token !== loadToken) return
       close()
@@ -644,7 +693,11 @@ void main() {
     raf = requestAnimationFrame(frame)
   }
 
-  function close() {
+  function close(keepVideoRequest = false) {
+    if (keepVideoRequest !== true) window.PanoVideo?.cancelPending()
+    liveSource?.dispose()
+    liveSource = null
+    document.getElementById('pano-video-controls').hidden = true
     loadToken++
     open = false
     dragging = false
@@ -683,17 +736,21 @@ void main() {
   const grabBtn = document.getElementById('pano-grab')
   const qualitySel = document.getElementById('pano-quality')
 
-  grabBtn.addEventListener('click', () => {
+  grabBtn.addEventListener('click', async () => {
     const mode = qualitySel ? qualitySel.value : 'auto'
     const label = grabBtn.textContent
     grabBtn.disabled = true
     grabBtn.textContent = '生成中…'
+    const token = loadToken
+    try { if (liveSource) await liveSource.freeze() }
+    catch (e) { console.error(e); grabBtn.disabled=false; grabBtn.textContent=label; return }
 
     // two frames of slack so the label actually paints before the (synchronous,
     // potentially ~100-tile) render blocks the thread
     requestAnimationFrame(() => requestAnimationFrame(() => {
       let shot = null
       try {
+        if (token !== loadToken || !open) return
         shot = snapshot(null, mode)
       } finally {
         grabBtn.disabled = false
@@ -714,6 +771,10 @@ void main() {
 
   window.PanoView = {
     open: openView,
+    openLive: (path, provider) => openView(path, null, provider),
+    invalidate: requestRender,
+    refreshVideoFrame,
+    capture: async (targetW, mode) => { const token=loadToken; if(liveSource)await liveSource.freeze(); return token===loadToken ? snapshot(targetW, mode) : null },
     close,
     isOpen: () => open,
     snapshot,

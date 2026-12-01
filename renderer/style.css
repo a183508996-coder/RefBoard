@@ -263,6 +263,16 @@ body.marquee #viewport {
 .item-tag[hidden], .item-anchor[hidden] { display: none; }
 body.tool-anchor #viewport, body.tool-anchor .item { cursor: crosshair; }
 #arrange-panel { max-height: calc(100vh - 24px); overflow-y: auto; }
+.pano-video-controls { position:absolute; bottom:82px; left:50%; transform:translateX(-50%); width:min(900px,calc(100% - 32px)); padding:12px; border-radius:12px; background:rgba(20,22,25,.92); color:#eee; z-index:4; }
+.pano-video-controls[hidden], #pv-calibration[hidden] { display:none; }
+.pv-row { display:flex; align-items:center; gap:8px; margin:4px 0; flex-wrap:wrap; }
+#pv-seek { flex:1; min-width:100px; }
+#pv-time { font-variant-numeric:tabular-nums; font-size:12px; }
+#pv-calibration label { display:flex; align-items:center; gap:8px; font-size:12px; }
+.pv-note,.upscale-note { color:#b6bbc5; font-size:12px; }
+.upscale-dialog { max-width:460px; width:calc(100% - 48px); border:1px solid #555; border-radius:14px; background:#232428; color:#eee; padding:22px; }
+.upscale-dialog::backdrop { background:#0009; }
+.upscale-dialog button,.upscale-dialog select { border:1px solid #666; border-radius:6px; background:#35373e; color:#eee; padding:8px 12px; }
 .tag-controls { display: flex; gap: 5px; margin: 7px 0; }
 .tag-controls input { min-width: 0; width: 100%; color: #eee; background: #17191d; border: 1px solid #454950; border-radius: 4px; padding: 7px; }
 .tag-controls button { flex-shrink: 0; color: #eee; background: #34383e; border: 1px solid #51545b; border-radius: 4px; padding: 5px 7px; cursor: pointer; }
@@ -904,6 +914,7 @@ body.dragging #viewport {
   pointer-events: auto;
 }
 .pano-badge.is360 { opacity: 1; pointer-events: auto; }
+.item.video .pano-badge.is360 { right:64px; }
 
 .pano-badge:hover {
   background: rgba(24, 62, 100, 0.95);

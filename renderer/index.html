@@ -16,6 +16,8 @@
       <span id="tb-project" class="tb-project"></span>
     </div>
     <div class="tb-actions">
+      <button id="btn-new-project" class="tb-btn" title="新建画布 (Ctrl+N)">新建画布</button>
+      <button id="btn-open-project" class="tb-btn" title="打开工程 (Ctrl+J)">打开工程</button>
       <button id="btn-settings" class="tb-btn" title="设置与快捷键">设置</button>
       <button id="btn-arrange" class="tb-btn" title="排布与对齐 (G)">排布</button>
       <button id="btn-pin" class="tb-btn" title="窗口置顶 (Ctrl+T)">置顶</button>
@@ -160,16 +162,21 @@
       <option value="60">60fps</option>
     </select>
     <button id="vb-mute" class="vb-btn toggle on" title="静音">静音</button>
+    <select id="vb-grab-scale" class="vb-select" title="高质量插值放大，不增加原片真实细节"><option value="1">抓帧：原尺寸</option><option value="2">抓帧：2× 放大</option><option value="4">抓帧：4× 放大</option></select>
     <button id="vb-grab" class="vb-btn" title="把当前帧放到画布">抓帧</button>
+    <button id="vb-pano" class="vb-btn" title="全景视频查看">360 查看</button>
     <button id="vb-dismiss" class="vb-btn" title="取消选择">&#x2715;</button>
   </div>
 
   <!-- Context menu -->
   <div id="ctxmenu" class="ctxmenu hidden">
+    <button data-act="new-project">新建画布 (Ctrl+N)</button>
+    <button data-act="open-project">打开工程… (Ctrl+J)</button>
     <button data-act="settings">设置与快捷键…</button>
     <button data-act="arrange">排布与对齐…</button>
     <button data-act="mark">标签与锚点…</button>
     <button data-act="pano">全景查看</button>
+    <button data-act="upscale">提升图片分辨率…</button>
     <button data-act="ocr">框选取字…</button>
     <button data-act="folder">新建文件夹</button>
     <button data-act="toggle-folder">展开 / 收起</button>
@@ -191,12 +198,19 @@
       <span id="pano-title" class="pano-title"></span>
       <span class="pano-hint">拖动查看 · 滚轮缩放 · 双击复位 · ESC 关闭</span>
     </div>
+    <div id="pano-video-controls" class="pano-video-controls" hidden>
+      <div class="pv-row"><button id="pv-play" class="pano-btn">播放</button><button id="pv-prev" class="pano-btn" title="上一帧（按 30fps 步进）">上一帧</button><button id="pv-next" class="pano-btn" title="下一帧（按 30fps 步进）">下一帧</button><input id="pv-seek" type="range" min="0" max="1" step="0.001" value="0" aria-label="全景视频进度"><span id="pv-time">0:00 / 0:00</span><button id="pv-mute" class="pano-btn">静音</button></div>
+      <div id="pv-calibration" class="pv-row" hidden><label>镜头视场角 <input id="pv-lens" type="range" min="180" max="220" step="0.5" value="200" aria-label="镜头视场角"></label><label>地平线 <input id="pv-roll" type="range" min="-180" max="180" step="0.5" value="0" aria-label="地平线校正"></label></div>
+      <span id="pv-note" class="pv-note"></span>
+    </div>
     <div class="pano-actions">
       <select id="pano-quality" class="pano-sel" title="截图分辨率">
         <option value="auto">截图：自动高清</option>
         <option value="1x">截图：屏幕原样 1×</option>
         <option value="2x">截图：2×</option>
         <option value="3x">截图：3× 超清</option>
+        <option value="4k">抓帧：4K 宽（插值）</option>
+        <option value="8k">抓帧：8K 宽（插值）</option>
       </select>
       <button id="pano-grab" class="pano-btn primary">放到画布</button>
       <button id="pano-reset" class="pano-btn">复位视角</button>
@@ -232,6 +246,8 @@
   <script src="shortcuts.js"></script>
   <script src="board-core.js"></script>
   <script src="pano.js"></script>
+  <script src="pano-video.js"></script>
+  <script src="image-upscale.js"></script>
   <script src="fullview.js"></script>
   <script src="app.js"></script>
   <script src="settings.js"></script>

@@ -35,9 +35,12 @@ contextBridge.exposeInMainWorld('api', {
   openFiles: () => ipcRenderer.invoke('dialog:openFiles'),
   readFile: (filePath) => ipcRenderer.invoke('file:read', filePath),
   panoramaInfo: (filePath) => ipcRenderer.invoke('image:panoramaInfo', filePath),
+  panoramaSources: (filePath) => ipcRenderer.invoke('video:panoramaSources', filePath),
   saveCapture: (dataUrl, label) => ipcRenderer.invoke('capture:save', dataUrl, label),
   saveProject: (data, filePath, saveAs = false) => ipcRenderer.invoke('project:save', data, filePath, saveAs),
-  openProject: () => ipcRenderer.invoke('project:open'),
+  openProject: (filePath) => ipcRenderer.invoke('project:open', filePath),
+  newProject: () => ipcRenderer.invoke('project:new'),
+  onOpenProject: (cb) => ipcRenderer.on('project:open-request', (_e, filePath) => cb(filePath)),
   confirmDiscard: () => ipcRenderer.invoke('project:confirmDiscard'),
   filesExist: (paths) => ipcRenderer.invoke('files:exist', paths),
 

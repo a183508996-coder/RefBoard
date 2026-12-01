@@ -20,7 +20,7 @@ const ocrInfoEl = $('#ocr-info')
 
 const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif', 'svg', 'heic', 'heif']
 const HEIC_EXT = ['heic', 'heif']
-const VIDEO_EXT = ['mp4', 'mov', 'webm', 'm4v', 'ogv']
+const VIDEO_EXT = ['mp4', 'mov', 'webm', 'm4v', 'ogv', 'insv']
 const MAX_INITIAL_WIDTH = 760
 const FOLDER_W = 260
 const FOLDER_H = 150
@@ -474,6 +474,7 @@ function createItem(data) {
     if (type === 'video') {
       const d = media.duration
       if (isFinite(d) && d > 0) it.duration = d
+      if (extOf(it.path) === 'insv' || (nw >= 1024 && nw === nh * 2)) attachPanoBadge(it)
     } else {
       it.aspect = nw / nh
       updatePanoramaBadge(it)
@@ -856,11 +857,7 @@ function grabVideoFrame(it) {
     toast('这一帧还没准备好')
     return
   }
-  const c = document.createElement('canvas')
-  c.width = v.videoWidth
-  c.height = v.videoHeight
-  const ctx = c.getContext('2d')
-  ctx.drawImage(v, 0, 0, c.width, c.height)
+  const c = window.FrameScale.render(v, Number($('#vb-grab-scale').value))
   let url = null
   try {
     url = c.toDataURL('image/png')
@@ -872,7 +869,7 @@ function grabVideoFrame(it) {
 }
 
 function attachPanoBadge(it) {
-  if (it.pano || it.type !== 'image') return
+  if (it.pano || !['image', 'video'].includes(it.type)) return
   it.pano = true
   const badge = document.createElement('button')
   badge.className = 'pano-badge is360'
@@ -896,13 +893,20 @@ async function updatePanoramaBadge(it) {
   else { it.pano = false; it.badge?.remove(); it.badge = null }
 }
 
-function openPanorama(it, force = false) {
-  if (!it || it.type !== 'image') return
+async function openPanorama(it, force = false) {
+  if (!it || !['image','video'].includes(it.type)) return
   if (!it.pano && !force) {
-    toast('这张图不是 2:1 全景比例，按平面图显示更合适')
+    toast('这份素材未识别为全景，可从右键菜单手动打开')
     return
   }
   if (!window.PanoView) return
+  if (it.type === 'video') {
+    const options={time:it.media.currentTime,muted:it.media.muted,rate:it.media.playbackRate}
+    it.media.pause()
+    try { await window.PanoVideo.open(it.path,options) }
+    catch(e) { toast('全景视频加载失败：'+e.message) }
+    return
+  }
   // HEIC has no native decoder; hand the viewer the already-decoded blob when
   // the board has one, otherwise let it decode through the same IPC path.
   window.PanoView.open(it.path, it.heicUrl || null)
@@ -1277,7 +1281,9 @@ function addPaths(paths, at) {
   const wasEmpty = state.items.length === 0
   const start = at || viewportCenterWorld()
   const added = []
+  const batch = new Set(paths.map(p=>p.toLowerCase()))
   for (const p of paths) {
+    if (/_10_[^\\/]+\.insv$/i.test(p) && batch.has(p.replace(/_10_([^\\/]+\.insv)$/i,'_00_$1').toLowerCase())) continue
     const kind = mediaKind(p)
     if (!kind) {
       toast(`不支持的文件：${basename(p)}`)
@@ -1817,6 +1823,10 @@ window.addEventListener('drop', (e) => {
     toast('无法读取拖入文件，请改用「添加文件」')
     return
   }
+  if (paths.some(p => /\.refboard$/i.test(p))) {
+    handleIncomingPaths(paths, screenToWorld(e.clientX, e.clientY))
+    return
+  }
 
   // Dropping onto a folder files it away instead of scattering it on the board
   const folder = folderAt(e.clientX, e.clientY)
@@ -2067,7 +2077,7 @@ function runArrangeAction(act) {
     case 'arrange-tag': arrangeByTag(); break
     case 'anchor-h': arrangeAnchors('h'); break
     case 'anchor-v': arrangeAnchors('v'); break
-    case 'set-anchor': hideArrangePanel(); setTool('anchor'); toast('在图片中点击要对齐的位置，Esc 退出'); break
+    case 'set-anchor': setTool('anchor'); toast('在图片中点击要对齐的位置，Esc 退出'); break
     case 'clear-anchor': for (const it of markTargets()) { it.anchor = null; refreshItemMarks(it) }; break
     case 'apply-tag': applyTag(false); break
     case 'clear-tag': applyTag(true); break
@@ -2505,6 +2515,7 @@ vb.grab.addEventListener('click', () => {
   const it = currentVideo()
   if (it) grabVideoFrame(it)
 })
+$('#vb-pano').addEventListener('click', () => { const it=currentVideo();if(it)openPanorama(it,true) })
 
 /* --------------------------------------------------------------------------
    Project I/O
@@ -2587,16 +2598,30 @@ async function saveProject(saveAs = false) {
   } catch (err) { toast('保存失败：' + err.message) }
 }
 
-async function openProject() {
+async function newBoard() {
+  try {
+    commitAllTextEdits()
+    if (hasUnsavedChanges() && !(await window.api.confirmDiscard())) return false
+    await window.api.newProject()
+    await loadBoard({ version: 4, items: [], ink: [], camera: { x: 0, y: 0, zoom: 1 } })
+    state.projectPath = null
+    setProjectLabel(null)
+    toast('已新建画布')
+    return true
+  } catch (err) { toast('新建失败：' + err.message); return false }
+}
+
+async function openProject(filePath) {
   try {
     commitAllTextEdits()
     if (hasUnsavedChanges() && !(await window.api.confirmDiscard())) return
-    const result = await window.api.openProject()
+    const result = await window.api.openProject(filePath)
     if (!result) return
     await loadBoard(result.data)
     state.projectPath = result.path
     setProjectLabel(result.path)
     toast('已打开')
+    return true
   } catch (err) {
     toast('打开失败：' + (err && err.message ? err.message : '格式错误'))
   }
@@ -2816,6 +2841,7 @@ window.addEventListener('keydown', e => {
 
 window.addEventListener('keydown', e => {
   if (window.RefSettings?.isOpen()) return
+  if (document.querySelector('.upscale-dialog[open]')) return
   const tag = e.target?.tagName || ''
   if (['INPUT','SELECT','TEXTAREA'].includes(tag) || e.target?.isContentEditable) {
     if (e.key === 'Escape') { e.target.blur(); setTool('select') }
@@ -2833,6 +2859,7 @@ window.addEventListener('keydown', e => {
     case 'board.saveAs': saveProject(true); break
     case 'board.add': openAddDialog(); break
     case 'board.open': openProject(); break
+    case 'board.new': newBoard(); break
     case 'board.reset': resetView(); break
     case 'board.zoomIn': zoomAt(window.innerWidth/2,window.innerHeight/2,1.2); break
     case 'board.zoomOut': zoomAt(window.innerWidth/2,window.innerHeight/2,1/1.2); break
@@ -2850,8 +2877,8 @@ window.addEventListener('keydown', e => {
     case 'board.select': setTool('select'); break
     case 'board.arrange': if (arrangePanel.classList.contains('hidden')) showArrangePanel(); else hideArrangePanel(); break
     case 'board.pano': {
-      const it=[...state.sel].find(i=>i.type==='image'&&i.pano)
-      if(it)openPanorama(it);else toast('请先选中一张全景图')
+      const it=[...state.sel].find(i=>['image','video'].includes(i.type)&&i.pano)
+      if(it)openPanorama(it);else toast('请先选中全景图片或全景视频')
       break
     }
     case 'board.escape':
@@ -2974,9 +3001,10 @@ viewport.addEventListener('contextmenu', (e) => {
   frameBtn.textContent = state.prefs.frameless ? '切换为有边框' : '切换为无边框'
 
   const panoBtn = menu.querySelector('[data-act="pano"]')
-  const panoReady = !!ctxTarget && ctxTarget.type === 'image'
+  const panoReady = !!ctxTarget && ['image','video'].includes(ctxTarget.type)
   panoBtn.disabled = !panoReady
-  panoBtn.textContent = panoReady ? '全景查看' : '全景查看（需图片）'
+  panoBtn.textContent = panoReady ? '全景查看' : '全景查看（需图片或视频）'
+  menu.querySelector('[data-act="upscale"]').disabled = !ctxTarget || ctxTarget.type!=='image' || !ctxTarget.media?.naturalWidth
 
   const ocrBtn = menu.querySelector('[data-act="ocr"]')
   const ocrReady = !!ctxTarget && !!ctxTarget.media
@@ -2999,6 +3027,14 @@ ctxmenu.addEventListener('click', async (e) => {
     case 'mark': if (ctxTarget) selectOnly(ctxTarget, false); showArrangePanel({ x: ctxPos.x, y: ctxPos.y }); $('#tag-input').focus(); break
     case 'arrange': showArrangePanel({ x: ctxPos.x, y: ctxPos.y }); break
     case 'pano': openPanorama(ctxTarget, true); break
+    case 'open-project': openProject(); break
+    case 'new-project': newBoard(); break
+    case 'upscale': {
+      const source=ctxTarget
+      try { if(source?.type==='image')FrameScale.open(source.media,url=>addSnapshot(url,source,source.natW/source.natH,'upscale')) }
+      catch(e){toast(e.message)}
+      break
+    }
     case 'ocr': {
       if (ctxTarget) selectOnly(ctxTarget, false)
       setTool('ocr')
@@ -3025,15 +3061,25 @@ document.addEventListener('mousedown', (e) => {
   if (!e.target.closest('#ctxmenu') && !e.target.closest('#viewport')) {
     ctxmenu.classList.add('hidden')
   }
-  if (!e.target.closest('#arrange-panel') && !e.target.closest('#btn-arrange')) {
-    hideArrangePanel()
-  }
+  // Arrange is a persistent tool panel. Selection and canvas interactions must
+  // keep it open; the close button, arrange toggle and Escape dismiss it.
 })
 
 async function openAddDialog() {
   const paths = await window.api.openFiles()
-  if (paths && paths.length) addPaths(paths, viewportCenterWorld())
+  if (paths && paths.length) await handleIncomingPaths(paths, viewportCenterWorld())
 }
+
+async function handleIncomingPaths(paths, at) {
+  const projects = paths.filter(p => /\.refboard$/i.test(p))
+  if (projects.length > 1) { toast('请一次打开一个工程'); return }
+  if (projects.length && !(await openProject(projects[0]))) return
+  const media = paths.filter(p => !/\.refboard$/i.test(p))
+  if (media.length) addPaths(media, at)
+}
+$('#btn-open-project').addEventListener('click', () => openProject())
+$('#btn-new-project').addEventListener('click', () => newBoard())
+window.api.onOpenProject(filePath => openProject(filePath))
 
 /* --------------------------------------------------------------------------
    Boot

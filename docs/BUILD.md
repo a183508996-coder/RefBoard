@@ -36,7 +36,7 @@ npm run pack
 npm run dist:exe
 ```
 
-先构建上述目录，再使用 electron-builder portable 目标封装为 `release/RefBoard-0.2.2-x64.exe`。此文件无需安装；启动时释放运行文件，应用设置仍保存在当前 Windows 用户的应用数据目录。
+先构建上述目录，再使用 electron-builder portable 目标封装为 `release/RefBoard-0.3.2-x64.exe`。此文件无需安装；启动时释放运行文件，应用设置仍保存在当前 Windows 用户的应用数据目录。
 
 单文件不是把 Electron 变成原生小程序，文件体积仍包含 Chromium、Electron 和解码依赖。首次解包也会占用临时磁盘空间。
 
@@ -57,3 +57,5 @@ npm run dist:exe
 - Release 包含单文件 EXE、文件夹 ZIP、SHA256SUMS 与发行说明。
 
 构建使用 `package-lock.json`，依赖版本发生变化时应同时更新锁文件并重新验证。
+
+暂停画面回归：tests/paused-frame-smoke.js 使用 REFBOARD_VIDEO_FIXTURES.first 指定本地有运动画面的全景视频，比较跳转前后实际画布像素，并对照目标帧截图；不能仅检查 currentTime。

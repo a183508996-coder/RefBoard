@@ -10,6 +10,8 @@ const { saveAtomic } = require('./project-store')
 const { validateBoard } = require('./renderer/board-core')
 const { DEFAULT_PREFS, sanitizePrefs } = require('./preferences')
 const { readPanoramaMetadata } = require('./panorama-info')
+const { resolveInstaPair } = require('./insta-pair')
+ipcMain.handle('video:panoramaSources', (_e, file) => resolveInstaPair(file))
 if (process.env.REFBOARD_TEST_USER_DATA) {
   app.setPath('userData', process.env.REFBOARD_TEST_USER_DATA)
   app.setName('refboard-test-' + path.basename(process.env.REFBOARD_TEST_USER_DATA))
@@ -26,6 +28,8 @@ let pendingRestore = null
 let currentProjectPath = null
 let rebuilding = false
 let demoSent = false
+const projectArgument = args => args.find(arg => typeof arg === 'string' && path.isAbsolute(arg) && /\.refboard$/i.test(arg)) || null
+let pendingOpenProject = projectArgument(process.argv)
 
 function prefsFile() {
   return path.join(app.getPath('userData'), 'refboard-prefs.json')
@@ -98,6 +102,11 @@ function createWindow(bounds, fullscreen = false) {
       const payload = pendingRestore
       pendingRestore = null
       win.webContents.send('board:restore', payload)
+    }
+    if (pendingOpenProject) {
+      const filePath = pendingOpenProject
+      pendingOpenProject = null
+      win.webContents.send('project:open-request', filePath)
     }
 
     // --- Debug helpers (harmless in normal use) ---------------------------
@@ -306,7 +315,7 @@ ipcMain.handle('dialog:openFiles', async () => {
         name: '图片与视频',
         extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif', 'svg',
           'heic', 'heif',
-          'mp4', 'mov', 'webm', 'm4v', 'ogv']
+          'mp4', 'mov', 'webm', 'm4v', 'ogv', 'insv', 'refboard']
       },
       { name: '全部文件', extensions: ['*'] }
     ]
@@ -331,16 +340,21 @@ ipcMain.handle('project:save', async (_e, data, filePath, saveAs = false) => {
   return target
 })
 
-ipcMain.handle('project:open', async () => {
-  const result = await dialog.showOpenDialog(win, {
-    title: '打开参考板',
-    properties: ['openFile'],
-    filters: [{ name: 'RefBoard 工程', extensions: ['refboard'] }]
-  })
-  if (result.canceled || !result.filePaths.length) return null
-  const filePath = result.filePaths[0]
+ipcMain.handle('project:new', () => { currentProjectPath = null; return true })
+ipcMain.handle('project:open', async (_event, requestedPath) => {
+  let filePath = typeof requestedPath === 'string' ? requestedPath : null
+  if (filePath && (!path.isAbsolute(filePath) || !/\.refboard$/i.test(filePath))) throw new Error('请选择本地 .refboard 工程文件')
+  if (!filePath) {
+    const result = await dialog.showOpenDialog(win, {
+      title: '打开参考板',
+      properties: ['openFile'],
+      filters: [{ name: 'RefBoard 工程', extensions: ['refboard'] }]
+    })
+    if (result.canceled || !result.filePaths.length) return null
+    filePath = result.filePaths[0]
+  }
   const raw = await fsp.readFile(filePath, 'utf8')
-  const data = validateBoard(JSON.parse(raw))
+  const data = validateBoard(JSON.parse(raw.replace(/^\uFEFF/, '')))
   currentProjectPath = filePath
   return { path: filePath, data }
 })
@@ -515,7 +529,12 @@ const gotLock = app.requestSingleInstanceLock()
 if (!gotLock) {
   app.quit()
 } else {
-  app.on('second-instance', () => {
+  app.on('second-instance', (_event, argv) => {
+    const filePath = projectArgument(argv || [])
+    if (filePath) {
+      if (!win || win.webContents.isLoadingMainFrame()) pendingOpenProject = filePath
+      else win.webContents.send('project:open-request', filePath)
+    }
     if (win) {
       if (win.isMinimized()) win.restore()
       win.focus()

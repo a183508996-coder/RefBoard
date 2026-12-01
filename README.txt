@@ -1,3 +1,11 @@
+RefBoard 0.3.2：修复全景视频暂停跳转后画面不刷新。详见 CHANGES-0.3.2.txt。
+
+RefBoard 0.3.1：修复工程打开和全景进度拖动；Ctrl+N 新建画布。详见 CHANGES-0.3.1.txt。
+
+RefBoard 0.3.0：全景视频、INSV 双镜头查看与高清抓帧。详见 CHANGES-0.3.0.txt。
+
+RefBoard 0.2.3：圆角白头鹰图标；排布面板点击其他素材和标记锚点时保持显示。快捷键保持原样。
+
 RefBoard 0.2.2：白头鹰图标与设置底部反馈邮箱。详见 CHANGES-0.2.2.txt。
 
 RefBoard 0.2.1：应用全屏、设置与可编辑快捷键。详见 CHANGES-0.2.1.txt 和 快捷键说明.txt。

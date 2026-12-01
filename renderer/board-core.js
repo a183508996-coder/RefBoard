@@ -19,7 +19,7 @@
       const id = d.id == null ? i + 1 : d.id
       if (!Number.isSafeInteger(id) || id < 1 || ids.has(id)) throw new Error('素材编号无效或重复')
       ids.add(id)
-      const type = d.type || (/\.(mp4|mov|webm|m4v|ogv)$/i.test(d.path || '') ? 'video' : 'image')
+      const type = d.type || (/\.(mp4|mov|webm|m4v|ogv|insv)$/i.test(d.path || '') ? 'video' : 'image')
       if (!['image', 'video', 'text', 'folder'].includes(type)) throw new Error('未知素材类型')
       if (['image', 'video'].includes(type) && (typeof d.path !== 'string' || !d.path)) throw new Error('素材缺少文件路径')
       return { ...d, id, type, x: clamp(finite(d.x), -1e8, 1e8), y: clamp(finite(d.y), -1e8, 1e8),
