@@ -30,6 +30,7 @@ contextBridge.exposeInMainWorld('api', {
   moveWindow: (x, y) => ipcRenderer.send('window:dragMove', x, y),
   endWindowDrag: () => ipcRenderer.send('window:dragEnd'),
   capture: () => ipcRenderer.invoke('window:capture'),
+  captureColorFrame: () => ipcRenderer.invoke('color:capture'),
 
   // Files & projects
   openFiles: () => ipcRenderer.invoke('dialog:openFiles'),

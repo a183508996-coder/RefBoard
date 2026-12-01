@@ -26,21 +26,25 @@
     ['board.pano', '画布', '打开选中的全景图', 'P'],
     ['board.escape', '画布', '取消选择 / 退出工具 / 关闭浮层', 'Escape'],
     ['board.all', '画布', '全选可见素材', 'Ctrl+A'],
+    ['board.center', '画布', '居中显示选中的图片或视频', 'H'],
+    ['board.colorPicker', '画布', '吸色器（RGB）', 'I'],
     ['image.close', '全屏看图', '关闭看图', 'Space'],
     ['image.escape', '全屏看图', '关闭看图（退出键）', 'Escape'],
     ['image.prev', '全屏看图', '上一张', 'ArrowLeft'],
     ['image.next', '全屏看图', '下一张', 'ArrowRight'],
-    ['image.fit', '全屏看图', '适应窗口', '0'],
+    ['image.fit', '全屏看图', '居中并适应窗口', 'H', '0'],
     ['image.actual', '全屏看图', '原始尺寸 1:1', '1'],
     ['image.zoomIn', '全屏看图', '放大', 'Plus'],
     ['image.zoomOut', '全屏看图', '缩小', 'Minus'],
+    ['image.colorPicker', '全屏看图', '吸色器（RGB）', 'I'],
     ['pano.close', '全景查看', '关闭全景', 'Escape'],
-    ['pano.auto', '全景查看', '自动旋转开关', 'Space'],
-    ['pano.reset', '全景查看', '复位视角', 'R'],
+    ['pano.auto', '全景查看', '全景视频播放暂停 / 全景图片自动旋转', 'Space'],
+    ['pano.reset', '全景查看', '居中复位视角', 'H', 'R'],
     ['pano.left', '全景查看', '向左查看', 'ArrowLeft'],
     ['pano.right', '全景查看', '向右查看', 'ArrowRight'],
     ['pano.up', '全景查看', '向上查看', 'ArrowUp'],
-    ['pano.down', '全景查看', '向下查看', 'ArrowDown']
+    ['pano.down', '全景查看', '向下查看', 'ArrowDown'],
+    ['pano.colorPicker', '全景查看', '吸色器（RGB）', 'I']
   ].map(([id, scope, title, key, alias]) => ({ id, scope, title, key, alias }))
   let overrides = {}
   const keyOf = e => e.key === ' ' ? 'Space' : ['+', '='].includes(e.key) ? 'Plus' : e.key === '-' ? 'Minus' : e.key.length === 1 ? e.key.toUpperCase() : e.key

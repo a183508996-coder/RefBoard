@@ -99,12 +99,13 @@ window.PanoVideo = (() => {
       active=provider;controls.hidden=false
       document.getElementById('pv-mute').textContent=videos[0].muted?'取消静音':'静音'
       document.getElementById('pv-calibration').hidden=!spec.dual
-      note.textContent=spec.dual?'INSV 试验性拼接 · 可调镜头视场角与地平线 · 不含官方标定/防抖':'2:1 全景视频 · 空格仍控制自动旋转，播放请使用下方按钮'
+      note.textContent=spec.dual?'空格播放/暂停 · H 复位 · INSV 试验性拼接，不含官方标定/防抖':'空格播放/暂停 · H 复位视角 · I 吸色'
       await window.PanoView.openLive(path,provider)
       if(options.time>0)await provider.seek(options.time)
     }catch(e){dispose();if(token!==generation)return;throw e}
   }
-  play.addEventListener('click',()=>{if(!active)return;const p=active.playing()?active.pause():active.play();Promise.resolve(p).catch(e=>{note.textContent=e.message})})
+  function togglePlayback(){if(!active)return;const p=active.playing()?active.pause():active.play();Promise.resolve(p).catch(e=>{note.textContent=e.message})}
+  play.addEventListener('click',togglePlayback)
   document.getElementById('pv-mute').addEventListener('click',()=>{if(!active)return;const v=active.videos[0];v.muted=!v.muted;document.getElementById('pv-mute').textContent=v.muted?'取消静音':'静音'})
   function beginScrub() {
     if(!active||scrubbing)return
@@ -131,5 +132,5 @@ window.PanoVideo = (() => {
   document.getElementById('pv-prev').addEventListener('click',()=>active?.seek(active.videos[0].currentTime-1/30).catch(e=>{note.textContent=e.message}))
   document.getElementById('pv-next').addEventListener('click',()=>active?.seek(active.videos[0].currentTime+1/30).catch(e=>{note.textContent=e.message}))
   lens.addEventListener('input',()=>active?.invalidate());roll.addEventListener('input',()=>active?.invalidate())
-  return {open,pause,cancelPending(){generation++},get active(){return active}}
+  return {open,pause,togglePlayback,cancelPending(){generation++},get active(){return active}}
 })()

@@ -241,6 +241,15 @@ function fitAll() {
   fitItems(visibleItems())
 }
 
+function centerSelectedMedia() {
+  const items = [...state.sel].filter(it => !it.hidden && ['image', 'video'].includes(it.type))
+  if (!items.length) { toast('请先选中图片或视频，再按 H 居中显示'); return }
+  fitItems(items.map(it => {
+    const bounds = BoardCore.rotatedBounds(it)
+    return { x: it.x + (it.w-bounds.w)/2, y: it.y + (it.h-bounds.h)/2, w: bounds.w, h: bounds.h }
+  }))
+}
+
 function fitItems(list) {
   if (!list || !list.length) return
   let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity
@@ -2843,7 +2852,7 @@ window.addEventListener('keydown', e => {
   if (window.RefSettings?.isOpen()) return
   if (document.querySelector('.upscale-dialog[open]')) return
   const tag = e.target?.tagName || ''
-  if (['INPUT','SELECT','TEXTAREA'].includes(tag) || e.target?.isContentEditable) {
+  if (['SELECT','TEXTAREA'].includes(tag) || (tag === 'INPUT' && !e.target.readOnly) || e.target?.isContentEditable) {
     if (e.key === 'Escape') { e.target.blur(); setTool('select') }
     return
   }
@@ -2871,6 +2880,7 @@ window.addEventListener('keydown', e => {
     case 'board.nextFrame': if (currentVideo()) stepFrame(1); break
     case 'board.delete': if (state.sel.size) deleteSelection(); break
     case 'board.fit': fitAll(); break
+    case 'board.center': centerSelectedMedia(); break
     case 'board.text': setTool('text'); break
     case 'board.pen': setTool('pen'); break
     case 'board.ocr': setTool('ocr'); break

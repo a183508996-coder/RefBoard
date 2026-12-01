@@ -1,6 +1,21 @@
 const test=require('node:test'),assert=require('node:assert/strict')
 const keys=require('../renderer/shortcuts'),{sanitizePrefs}=require('../preferences')
 const {isPanorama}=require('../renderer/board-core'),{parsePanoramaMetadata}=require('../panorama-info')
+
+test('H centers media and I picks RGB in each context while legacy fit/reset aliases remain',()=>{
+ keys.configure({})
+ assert.equal(keys.action('画布',{key:'h'}),'board.center')
+ assert.equal(keys.action('全屏看图',{key:'h'}),'image.fit')
+ assert.equal(keys.action('全屏看图',{key:'0'}),'image.fit')
+ assert.equal(keys.action('全景查看',{key:'h'}),'pano.reset')
+ assert.equal(keys.action('全景查看',{key:'r'}),'pano.reset')
+ for(const scope of ['画布','全屏看图','全景查看'])assert.ok(keys.action(scope,{key:'i'}).endsWith('.colorPicker'))
+ assert.equal(keys.action('画布',{key:' '}),'board.primary')
+ assert.equal(keys.action('全景查看',{key:' '}),'pano.auto')
+ keys.configure({'board.text':'I'})
+ assert.equal(keys.action('画布',{key:'i'}),'board.text')
+ keys.configure({})
+})
 test('normalize keys and aliases without confusing Ctrl+F with bare F',()=>{
  keys.configure({})
  assert.equal(keys.action('画布',{key:'f'}),'board.fit')

@@ -1,6 +1,6 @@
 {
   "name": "refboard",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Reference board for images and video, built on Electron",
   "main": "main.js",
   "author": {
@@ -28,6 +28,7 @@
       "preferences.js",
       "panorama-info.js",
       "insta-pair.js",
+      "color-sampler.js",
       "preload.js",
       "ocr.ps1",
       "renderer/**/*",

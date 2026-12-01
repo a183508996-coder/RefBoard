@@ -615,7 +615,14 @@ void main() {
     // Swallow everything else so board shortcuts don't fire behind the viewer
     e.stopPropagation()
     const action = Shortcuts.action('全景查看', e)
-    if (e.target.closest?.('input,select,button') && action !== 'pano.close') return
+    const editing = e.target?.isContentEditable || ['TEXTAREA','SELECT'].includes(e.target?.tagName) || (e.target?.tagName === 'INPUT' && !e.target.readOnly && e.target.type !== 'range')
+    if (liveSource && action === 'pano.auto' && !editing) {
+      e.preventDefault()
+      window.PanoVideo.togglePlayback()
+      return
+    }
+    if (editing && action !== 'pano.close') return
+    if (e.target.closest?.('input,select,button') && !['pano.close','pano.reset'].includes(action)) return
     if (action === 'pano.close') {
       e.preventDefault()
       close()
@@ -625,6 +632,7 @@ void main() {
     } else if (action === 'pano.reset') {
       e.preventDefault()
       resetView()
+      if (liveSource) { refreshVideoFrame(); return }
     } else if (['pano.left','pano.right','pano.up','pano.down'].includes(action)) {
       e.preventDefault()
       const step = 0.08

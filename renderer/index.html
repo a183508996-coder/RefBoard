@@ -44,6 +44,7 @@
     <button class="tool" data-tool="text" title="文字 (T)">T</button>
     <button class="tool" data-tool="pen" title="画笔 (B)">&#x270E;</button>
     <button class="tool" data-tool="ocr" title="框选取字 (O)：在图片上拖一个框，识别里面的文字">字</button>
+    <button id="tool-color-picker" class="tool" data-color-picker title="吸色器 (I)" aria-label="吸色器"><svg width="19" height="19" viewBox="0 0 24 24" aria-hidden="true"><path d="m15 3 6 6-3 3-2-2-8 8-4 1 1-4 8-8-2-2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/></svg></button>
     <span class="tool-sep"></span>
     <button id="tool-settings" class="tool" title="设置与快捷键">⚙</button>
     <button class="tool" data-act="folder" title="新建文件夹 (Ctrl+G)"></button>
@@ -176,6 +177,7 @@
     <button data-act="arrange">排布与对齐…</button>
     <button data-act="mark">标签与锚点…</button>
     <button data-act="pano">全景查看</button>
+    <button data-color-picker>吸色器 (I)</button>
     <button data-act="upscale">提升图片分辨率…</button>
     <button data-act="ocr">框选取字…</button>
     <button data-act="folder">新建文件夹</button>
@@ -213,7 +215,8 @@
         <option value="8k">抓帧：8K 宽（插值）</option>
       </select>
       <button id="pano-grab" class="pano-btn primary">放到画布</button>
-      <button id="pano-reset" class="pano-btn">复位视角</button>
+      <button class="pano-btn" data-color-picker>吸色器</button>
+      <button id="pano-reset" class="pano-btn" title="居中复位视角 (H / R)">居中复位 (H)</button>
       <button id="pano-auto" class="pano-btn toggle">自动旋转</button>
       <button id="pano-close" class="pano-btn">关闭</button>
     </div>
@@ -231,20 +234,30 @@
     <div class="fv-bottom">
       <span class="fv-hint">滚轮缩放 · 拖动平移 · 双击 1:1 · ←→ 切换 · 空格 / ESC 关闭</span>
       <div class="fv-actions">
+        <button class="pano-btn" data-color-picker>吸色器</button>
         <button id="fv-prev" class="pano-btn">‹</button>
         <button id="fv-next" class="pano-btn">›</button>
-        <button id="fv-fit" class="pano-btn">适应窗口</button>
+        <button id="fv-fit" class="pano-btn" title="居中并适应窗口 (H / 0)">居中适应 (H)</button>
         <button id="fv-actual" class="pano-btn">1:1</button>
         <button id="fv-close" class="pano-btn primary">关闭</button>
       </div>
     </div>
   </div>
 
+  <div id="color-pick-overlay" class="color-pick-overlay" hidden aria-label="点击画面取色，Esc 取消"></div>
+  <section id="color-panel" class="color-panel" hidden aria-label="RGB 取色结果">
+    <div class="color-panel-head"><strong>吸色器</strong><button id="color-close" type="button" aria-label="关闭取色面板">×</button></div>
+    <div class="color-result"><span id="color-swatch" class="color-swatch" aria-hidden="true"></span><input id="color-value" aria-label="RGB 值" value="尚未取色" readonly></div>
+    <p id="color-status" class="color-status" role="status">点击画面中的颜色</p>
+    <div class="color-actions"><button id="color-copy" type="button" disabled>复制 RGB</button><button id="color-again" type="button" data-color-picker>再次取色</button><button id="color-cancel" type="button" hidden>取消 (Esc)</button></div>
+  </section>
+
   <div id="toast" class="toast"></div>
 
   <button id="exit-fullscreen" class="pano-btn fullscreen-exit" title="退出应用全屏">退出全屏</button>
   <script src="shortcuts.js"></script>
   <script src="board-core.js"></script>
+  <script src="color-picker.js"></script>
   <script src="pano.js"></script>
   <script src="pano-video.js"></script>
   <script src="image-upscale.js"></script>

@@ -20,7 +20,7 @@ const outDir = path.join(root, 'dist', 'RefBoard')
 const appDir = path.join(outDir, 'resources', 'app')
 
 // Everything the app needs at runtime; test fixtures and build scripts stay out
-const APP_FILES = ['main.js', 'preload.js', 'ocr.ps1', 'package.json', 'project-store.js', 'preferences.js', 'panorama-info.js', 'insta-pair.js']
+const APP_FILES = ['main.js', 'preload.js', 'ocr.ps1', 'package.json', 'project-store.js', 'preferences.js', 'panorama-info.js', 'insta-pair.js', 'color-sampler.js']
 const APP_DIRS = ['renderer', 'assets']
 const RUNTIME_MODULES = ['heic-decode', 'libheif-js'] // heic-decode is the only dep
 const KEEP_LOCALES = ['zh-CN.pak', 'en-US.pak']

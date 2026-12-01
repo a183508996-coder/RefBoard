@@ -11,6 +11,7 @@ const { validateBoard } = require('./renderer/board-core')
 const { DEFAULT_PREFS, sanitizePrefs } = require('./preferences')
 const { readPanoramaMetadata } = require('./panorama-info')
 const { resolveInstaPair } = require('./insta-pair')
+const { captureFrame } = require('./color-sampler')
 ipcMain.handle('video:panoramaSources', (_e, file) => resolveInstaPair(file))
 if (process.env.REFBOARD_TEST_USER_DATA) {
   app.setPath('userData', process.env.REFBOARD_TEST_USER_DATA)
@@ -78,6 +79,7 @@ function createWindow(bounds, fullscreen = false) {
       preload: path.join(__dirname, 'preload.js'),
       contextIsolation: true,
       nodeIntegration: false,
+      offscreen: process.env.REFBOARD_RENDER_OFFSCREEN === '1',
       spellcheck: false,
       backgroundThrottling: false
     }
@@ -93,6 +95,7 @@ function createWindow(bounds, fullscreen = false) {
   }
 
   win.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  if (process.env.REFBOARD_RENDER_OFFSCREEN === '1') win.webContents.on('paint', () => {})
   win.webContents.on('will-navigate', e => e.preventDefault())
   win.loadFile(path.join(__dirname, 'renderer', 'index.html'))
 
@@ -506,6 +509,11 @@ ipcMain.handle('files:exist', async (_e, paths) => {
     })
   )
   return out
+})
+
+ipcMain.handle('color:capture', async (event) => {
+  if (!win || win.isDestroyed() || event.sender !== win.webContents) throw new Error('取色窗口已关闭')
+  return captureFrame(event.sender, win.getContentSize())
 })
 
 ipcMain.handle('window:capture', async () => {
