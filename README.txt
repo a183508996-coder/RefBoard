@@ -2,7 +2,7 @@ RefBoard 0.3.6：支持网页图片直接拖到画布/文件夹，自动保存�
 
 RefBoard 0.3.5：新增 PureRef 2.0/2.1 .pur 导入。保留原文件，导入后保存为 .refboard。详见 CHANGES-0.3.5.txt 与 docs/PUR-IMPORT.md。
 
-RefBoard 0.3.4：Ctrl+V 粘贴截图/剪贴板图片，支持右键入口。输入框正常粘贴文字。本地新版，尚未发布 GitHub。
+RefBoard 0.3.4：Ctrl+V 粘贴截图/剪贴板图片，支持右键入口。输入框正常粘贴文字。已包含于 0.3.6 正式版。
 
 RefBoard 0.3.3：I 吸色并复制 RGB；H 居中图片/视频；全景视频空格播放暂停。详见 CHANGES-0.3.3.txt。
 

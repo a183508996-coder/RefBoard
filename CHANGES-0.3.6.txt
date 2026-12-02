@@ -11,5 +11,5 @@ RefBoard 0.3.6 — 网页图片直接拖入
 部分登录、防盗链或临时 blob 图片请改用“复制图片 → Ctrl+V”。
 单张网页图片上限 64 MB，一次最多 20 张。已下载素材在应用数据的 web-images；迁移工程时需一起保留。
 
-这是本地新版，尚未上传 GitHub。
+GitHub 最新正式版：https://github.com/a183508996-coder/RefBoard/releases/tag/v0.3.6
 欢迎反馈问题和想法：1835089966@qq.com
