@@ -49,6 +49,8 @@ contextBridge.exposeInMainWorld('api', {
   ocr: (dataUrl) => ipcRenderer.invoke('ocr:recognize', dataUrl),
   copyText: (text) => ipcRenderer.invoke('clipboard:write', text),
   pasteImage: () => ipcRenderer.invoke('clipboard:pasteImage'),
+  saveWebImage: payload => ipcRenderer.invoke('web-image:save', payload),
+  discardWebImage: file => ipcRenderer.invoke('web-image:discard', file),
   importPur: (filePath) => ipcRenderer.invoke('pur:import', filePath),
   cancelPur: () => ipcRenderer.invoke('pur:cancel'),
   onPurProgress: cb => ipcRenderer.on('pur:progress', (_e, progress) => cb(progress)),

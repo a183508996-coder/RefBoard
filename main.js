@@ -1,6 +1,6 @@
 'use strict'
 
-const { app, BrowserWindow, ipcMain, dialog, Menu, clipboard, screen, nativeImage } = require('electron')
+const { app, BrowserWindow, ipcMain, dialog, Menu, clipboard, screen, nativeImage, net } = require('electron')
 const path = require('path')
 const fs = require('fs')
 const os = require('os')
@@ -14,6 +14,7 @@ const { resolveInstaPair } = require('./insta-pair')
 const { captureFrame } = require('./color-sampler')
 const { saveClipboardImage } = require('./clipboard-image')
 const { createPurImporter } = require('./pur-service')
+const { saveWebImage, discardWebImage } = require('./web-image')
 let purImporter
 ipcMain.handle('video:panoramaSources', (_e, file) => resolveInstaPair(file))
 if (process.env.REFBOARD_TEST_USER_DATA) {
@@ -401,6 +402,15 @@ ipcMain.handle('clipboard:write', async (_e, text) => {
 ipcMain.handle('clipboard:pasteImage', async (event) => {
   if (!win || win.isDestroyed() || event.sender !== win.webContents) throw new Error('画布窗口已关闭')
   return saveClipboardImage(clipboard, app.getPath('userData'), nativeImage)
+})
+
+ipcMain.handle('web-image:save', async (event, payload) => {
+  if (!win || win.isDestroyed() || event.sender !== win.webContents) throw Error('画布窗口已关闭')
+  return saveWebImage(payload, path.join(app.getPath('userData'),'web-images'), (url,options)=>net.fetch(url,options))
+})
+ipcMain.handle('web-image:discard', async (event, file) => {
+  if (!win || win.isDestroyed() || event.sender !== win.webContents) throw Error('画布窗口已关闭')
+  await discardWebImage(file,path.join(app.getPath('userData'),'web-images'));return true
 })
 
 ipcMain.handle('pur:import', async (event, filePath) => {

@@ -1839,14 +1839,42 @@ window.addEventListener('dragleave', (e) => {
   if (dragDepth === 0) document.body.classList.remove('dragging')
 })
 
+let webDropTasks = 0
+async function importWebDrop(payloads, at, folder) {
+  const boardItems=state.items,valid=[],failures=[]
+  webDropTasks++
+  try {
+    for (let i=0;i<payloads.length;i++) {
+      if(state.items!==boardItems || (folder&&!state.items.includes(folder)))break
+      toast(`正在导入网页图片 ${i+1} / ${payloads.length}…`)
+      let saved
+      try {
+        const source=payloads[i]
+        const payload=source.file?{bytes:new Uint8Array(await source.file.arrayBuffer())}:{url:source.url}
+        saved=await window.api.saveWebImage(payload)
+        if(state.items!==boardItems || (folder&&!state.items.includes(folder))){await window.api.discardWebImage(saved);break}
+        const size=await probeSize(saved)
+        if(!size)throw Error('图片数据无法解码，请改用复制图片后 Ctrl+V')
+        valid.push(saved)
+      }catch(error){failures.push(error.message);if(saved)await window.api.discardWebImage(saved).catch(()=>{})}
+    }
+    if(state.items!==boardItems || (folder&&!state.items.includes(folder))){for(const file of valid)await window.api.discardWebImage(file).catch(()=>{});return}
+    if(valid.length){
+      if(folder)await addPathsToFolder(folder,valid)
+      else{const before=new Set(state.items);addPaths(valid,at);selectMany(state.items.filter(it=>!before.has(it)),false)}
+      toast(`已导入 ${valid.length} 张网页图片`+(failures.length?`；${failures.length} 张失败，可尝试复制图片后 Ctrl+V`:''))
+    }else if(failures.length)toast(failures[0])
+  }finally{webDropTasks--}
+}
+
 window.addEventListener('drop', (e) => {
   e.preventDefault()
   dragDepth = 0
   document.body.classList.remove('dragging')
 
-  const files = Array.from(e.dataTransfer ? e.dataTransfer.files : [])
-  if (!files.length) return
+  if(window.RefSettings?.isOpen() || window.FullView?.isOpen() || window.PanoView?.isOpen() || window.ColorPicker?.isPicking() || document.querySelector('dialog[open]'))return
 
+  const files = Array.from(e.dataTransfer ? e.dataTransfer.files : [])
   const paths = files
     .map((f) => {
       try { return window.api.getPathForFile(f) } catch { return '' }
@@ -1854,7 +1882,12 @@ window.addEventListener('drop', (e) => {
     .filter(Boolean)
 
   if (!paths.length) {
-    toast('无法读取拖入文件，请改用「添加文件」')
+    const images=files.filter(f=>f.type.startsWith('image/')||/\.(png|jpe?g|gif|webp|avif|bmp|svg|heic|heif)$/i.test(f.name)).slice(0,DropSources.MAX_SOURCES)
+    if(images.some(f=>f.size>64*1024*1024)){toast('网页图片超过 64 MB，请先保存到本地再导入');return}
+    const sources=DropSources.collect({html:e.dataTransfer?.getData('text/html'),uri:e.dataTransfer?.getData('text/uri-list'),plain:e.dataTransfer?.getData('text/plain'),moz:e.dataTransfer?.getData('text/x-moz-url-data')||e.dataTransfer?.getData('text/x-moz-url')},document)
+    const payloads=images.length?images.map(file=>({file})):sources.urls.map(url=>({url}))
+    if(payloads.length)importWebDrop(payloads,screenToWorld(e.clientX,e.clientY),folderAt(e.clientX,e.clientY))
+    else toast(sources.blob?'网页只提供临时图片地址，请复制图片后按 Ctrl+V':'没有可导入的图片，请直接拖动网页图片或复制图片后按 Ctrl+V')
     return
   }
   if (paths.some(p => /\.(refboard|pur)$/i.test(p))) {

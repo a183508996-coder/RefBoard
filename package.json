@@ -1,6 +1,6 @@
 {
   "name": "refboard",
-  "version": "0.3.5",
+  "version": "0.3.6",
   "description": "Reference board for images and video, built on Electron",
   "main": "main.js",
   "author": {
@@ -33,6 +33,7 @@
       "pur-import.js",
       "pur-worker.js",
       "pur-service.js",
+      "web-image.js",
       "preload.js",
       "ocr.ps1",
       "renderer/**/*",
