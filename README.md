@@ -7,14 +7,14 @@
 
 RefBoard 是 Windows 上的离线参考素材工作区。将图片、视频拖入无限画布，进行缩放、旋转、排布、文字标注、绘画和框选取字；支持视频逐帧、抓帧，以及等距柱状 360 全景的交互查看与截图。
 
-本地新版：**0.3.3**，尚未发布至 GitHub。GitHub 最新正式版仍为 **0.3.2**，主分支为 **main**。
+当前版本：**0.3.3**。主分支：**main**。
 
 ## 下载与运行
 
-从 [最新正式版 v0.3.2](https://github.com/a183508996-coder/RefBoard/releases/tag/v0.3.2) 下载。升级时请先完全退出旧版，再启动新版，以免仍进入旧版窗口。
+从 [最新正式版 v0.3.3](https://github.com/a183508996-coder/RefBoard/releases/tag/v0.3.3) 下载。升级时请先完全退出旧版，再启动新版，以免仍进入旧版窗口。
 
-- **RefBoard-0.3.2-x64.exe**：Windows x64 单文件免安装版，双击运行。首次启动需要释放内置运行文件，耗时通常比文件夹版长。
-- **RefBoard-portable-0.3.2.zip**：文件夹绿色版，解压全部文件后运行 `RefBoard.exe` 或 `start.bat`。请勿只取出其中的 EXE。
+- **RefBoard-0.3.3-x64.exe**：Windows x64 单文件免安装版，双击运行。首次启动需要释放内置运行文件，耗时通常比文件夹版长。
+- **RefBoard-portable-0.3.3.zip**：文件夹绿色版，解压全部文件后运行 `RefBoard.exe` 或 `start.bat`。请勿只取出其中的 EXE。
 
 适用环境：Windows 10/11 x64。设置保存在当前用户的应用数据目录。应用全屏仅作用于本次运行。
 

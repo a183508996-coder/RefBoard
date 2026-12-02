@@ -1,4 +1,4 @@
-RefBoard 0.3.3：I 吸色并复制 RGB；H 居中图片/视频；全景视频空格播放暂停。本地新版，尚未发布 GitHub。详见 CHANGES-0.3.3.txt。
+RefBoard 0.3.3：I 吸色并复制 RGB；H 居中图片/视频；全景视频空格播放暂停。详见 CHANGES-0.3.3.txt。
 
 RefBoard 0.3.2：修复全景视频暂停跳转后画面不刷新。详见 CHANGES-0.3.2.txt。
 
