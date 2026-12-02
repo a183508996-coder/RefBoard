@@ -28,6 +28,7 @@
     ['board.all', '画布', '全选可见素材', 'Ctrl+A'],
     ['board.center', '画布', '居中显示选中的图片或视频', 'H'],
     ['board.colorPicker', '画布', '吸色器（RGB）', 'I'],
+    ['board.pasteImage', '画布', '粘贴剪贴板图片', 'Ctrl+V'],
     ['image.close', '全屏看图', '关闭看图', 'Space'],
     ['image.escape', '全屏看图', '关闭看图（退出键）', 'Escape'],
     ['image.prev', '全屏看图', '上一张', 'ArrowLeft'],

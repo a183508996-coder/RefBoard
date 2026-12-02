@@ -1,6 +1,6 @@
 'use strict'
 
-const { app, BrowserWindow, ipcMain, dialog, Menu, clipboard, screen } = require('electron')
+const { app, BrowserWindow, ipcMain, dialog, Menu, clipboard, screen, nativeImage } = require('electron')
 const path = require('path')
 const fs = require('fs')
 const os = require('os')
@@ -12,6 +12,7 @@ const { DEFAULT_PREFS, sanitizePrefs } = require('./preferences')
 const { readPanoramaMetadata } = require('./panorama-info')
 const { resolveInstaPair } = require('./insta-pair')
 const { captureFrame } = require('./color-sampler')
+const { saveClipboardImage } = require('./clipboard-image')
 ipcMain.handle('video:panoramaSources', (_e, file) => resolveInstaPair(file))
 if (process.env.REFBOARD_TEST_USER_DATA) {
   app.setPath('userData', process.env.REFBOARD_TEST_USER_DATA)
@@ -388,9 +389,14 @@ ipcMain.handle('image:panoramaInfo', async (_e, filePath) => {
   try { return await readPanoramaMetadata(filePath) } catch { return {} }
 })
 
-ipcMain.handle('clipboard:write', (_e, text) => {
-  clipboard.writeText(String(text == null ? '' : text))
+ipcMain.handle('clipboard:write', async (_e, text) => {
+  await clipboard.writeText(String(text == null ? '' : text))
   return true
+})
+
+ipcMain.handle('clipboard:pasteImage', async (event) => {
+  if (!win || win.isDestroyed() || event.sender !== win.webContents) throw new Error('画布窗口已关闭')
+  return saveClipboardImage(clipboard, app.getPath('userData'), nativeImage)
 })
 
 // ---------------------------------------------------------------------------

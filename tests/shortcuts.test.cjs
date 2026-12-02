@@ -2,6 +2,16 @@ const test=require('node:test'),assert=require('node:assert/strict')
 const keys=require('../renderer/shortcuts'),{sanitizePrefs}=require('../preferences')
 const {isPanorama}=require('../renderer/board-core'),{parsePanoramaMetadata}=require('../panorama-info')
 
+test('clipboard image paste defaults to Ctrl+V and supports customization without replacing text tools',()=>{
+ keys.configure({})
+ assert.equal(keys.action('画布',{key:'v',ctrlKey:true}),'board.pasteImage')
+ assert.equal(keys.action('画布',{key:'v'}),'board.select')
+ keys.configure({'board.pasteImage':'Ctrl+Shift+V'})
+ assert.equal(keys.action('画布',{key:'v',ctrlKey:true}),null)
+ assert.equal(keys.action('画布',{key:'V',ctrlKey:true,shiftKey:true}),'board.pasteImage')
+ keys.configure({})
+})
+
 test('H centers media and I picks RGB in each context while legacy fit/reset aliases remain',()=>{
  keys.configure({})
  assert.equal(keys.action('画布',{key:'h'}),'board.center')

@@ -53,6 +53,7 @@
     const hintActions={'打字':'board.text','画笔':'board.pen','取字':'board.ocr','文件夹':'board.folder','全屏看图 / 播放':'board.primary','排布':'board.arrange','适应窗口':'board.fit'}
     for(const span of document.querySelectorAll('.eh-keys span'))for(const [text,action]of Object.entries(hintActions))if(span.textContent.includes(text))span.querySelector('b').textContent=Shortcuts.display(Shortcuts.binding(action))
     const key = id => Shortcuts.display(Shortcuts.binding(id))
+    document.querySelector('#ctxmenu [data-act="paste-image"]').textContent='粘贴剪贴板图片 ('+key('board.pasteImage')+')'
     for(const span of document.querySelectorAll('.eh-keys span'))if(span.textContent.includes('逐帧'))span.querySelector('b').textContent=key('board.prevFrame')+' / '+key('board.nextFrame')
     document.querySelector('.fv-hint').textContent='滚轮缩放 · 拖动平移 · 双击 1:1 · '+key('image.prev')+' / '+key('image.next')+' 切换 · '+key('image.close')+' / '+key('image.escape')+' 关闭'
     document.querySelector('.pano-hint').textContent='拖动查看 · 滚轮缩放 · 双击复位 · '+key('pano.close')+' 关闭'

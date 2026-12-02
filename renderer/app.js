@@ -800,6 +800,31 @@ function loadInk(list) {
    Snapshots onto the board
    -------------------------------------------------------------------------- */
 
+let pastingClipboard = false
+async function pasteClipboardImage() {
+  if (pastingClipboard || window.RefSettings?.isOpen() || window.FullView?.isOpen() || window.PanoView?.isOpen() || window.ColorPicker?.isPicking() || document.querySelector('dialog[open]')) return
+  const boardItems = state.items
+  const center = viewportCenterWorld()
+  pastingClipboard = true
+  try {
+    const file = await window.api.pasteImage()
+    if (state.items !== boardItems) return
+    if (!file) { toast('剪贴板里没有图片，请先截图或复制图片'); return }
+    const size = await probeSize(file)
+    if (state.items !== boardItems) return
+    if (!size || !size.w || !size.h) throw new Error('无法加载剪贴板图片')
+    const scale = Math.min(1, 760/size.w, 520/size.h, Math.max(1,viewport.clientWidth-80)/state.cam.zoom/size.w, Math.max(1,viewport.clientHeight-80)/state.cam.zoom/size.h)
+    const w = size.w*scale, h = size.h*scale
+    const it = createItem({type:'image',path:file,x:center.x-w/2,y:center.y-h/2,w,h,z:++topZ})
+    it.sized = true
+    layout(it)
+    selectOnly(it, false)
+    refreshEmptyHint()
+    toast('已粘贴剪贴板图片')
+  } catch (err) { if (state.items === boardItems) toast('粘贴失败：'+err.message) }
+  finally { pastingClipboard = false }
+}
+
 async function addSnapshot(dataUrl, source, aspect, label) {
   let saved = null
   try {
@@ -2867,6 +2892,7 @@ window.addEventListener('keydown', e => {
     case 'board.save': saveProject(); break
     case 'board.saveAs': saveProject(true); break
     case 'board.add': openAddDialog(); break
+    case 'board.pasteImage': pasteClipboardImage(); break
     case 'board.open': openProject(); break
     case 'board.new': newBoard(); break
     case 'board.reset': resetView(); break
@@ -3063,6 +3089,7 @@ ctxmenu.addEventListener('click', async (e) => {
       break
     }
     case 'open': openAddDialog(); break
+    case 'paste-image': pasteClipboardImage(); break
     default: break
   }
 })

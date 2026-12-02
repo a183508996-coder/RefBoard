@@ -48,6 +48,7 @@ contextBridge.exposeInMainWorld('api', {
   // Text recognition on images (Windows OCR) and clipboard
   ocr: (dataUrl) => ipcRenderer.invoke('ocr:recognize', dataUrl),
   copyText: (text) => ipcRenderer.invoke('clipboard:write', text),
+  pasteImage: () => ipcRenderer.invoke('clipboard:pasteImage'),
 
   // HEIC/HEIF decode (raw RGBA back to the renderer)
   decodeHeic: (filePath) => ipcRenderer.invoke('heic:decode', filePath),
