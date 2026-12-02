@@ -11,7 +11,8 @@ const image = (id, patch = {}) => ({ id, type: 'image', path: 'C:/参考/a.png',
 
 test('legacy v3 projects remain readable; defaults and camera values are bounded', () => {
   const d = core.validateBoard({ version: 3, camera: { zoom: -5, x: Infinity }, items: [image(1)] })
-  assert.equal(d.camera.zoom, .02)
+  assert.equal(d.camera.zoom, .001)
+  assert.equal(core.validateBoard({ version: 4, camera: { zoom: .012 }, items: [] }).camera.zoom, .012)
   assert.equal(d.camera.x, 0)
   assert.equal(d.items[0].tag, '')
   assert.equal(d.items[0].anchor, null)

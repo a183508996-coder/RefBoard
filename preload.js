@@ -49,6 +49,9 @@ contextBridge.exposeInMainWorld('api', {
   ocr: (dataUrl) => ipcRenderer.invoke('ocr:recognize', dataUrl),
   copyText: (text) => ipcRenderer.invoke('clipboard:write', text),
   pasteImage: () => ipcRenderer.invoke('clipboard:pasteImage'),
+  importPur: (filePath) => ipcRenderer.invoke('pur:import', filePath),
+  cancelPur: () => ipcRenderer.invoke('pur:cancel'),
+  onPurProgress: cb => ipcRenderer.on('pur:progress', (_e, progress) => cb(progress)),
 
   // HEIC/HEIF decode (raw RGBA back to the renderer)
   decodeHeic: (filePath) => ipcRenderer.invoke('heic:decode', filePath),

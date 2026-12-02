@@ -186,7 +186,7 @@ function applyCamera() {
    threshold the card stops showing labels at all and just shows the icon —
    at that size the text was only noise anyway. */
 function updateFolderScale(only) {
-  const z = Math.max(0.02, state.cam.zoom)
+  const z = Math.max(0.001, state.cam.zoom)
   const far = z < 0.6
   if (only) {
     if (only.glyphEl) sizeFolderGlyph(only, z)
@@ -230,7 +230,7 @@ function viewportCenterWorld() {
 function zoomAt(clientX, clientY, factor) {
   const before = screenToWorld(clientX, clientY)
   const r = viewport.getBoundingClientRect()
-  const z = Math.min(24, Math.max(0.02, state.cam.zoom * factor))
+  const z = Math.min(24, Math.max(0.001, state.cam.zoom * factor))
   state.cam.zoom = z
   state.cam.x = clientX - r.left - before.x * z
   state.cam.y = clientY - r.top - before.y * z
@@ -267,7 +267,7 @@ function fitItems(list) {
     (r.width - pad * 2) / bw,
     (r.height - pad * 2) / bh
   )
-  const z = Math.min(8, Math.max(0.02, scale))
+  const z = Math.min(8, Math.max(0.001, scale))
   state.cam.zoom = z
   state.cam.x = (r.width - bw * z) / 2 - minX * z
   state.cam.y = (r.height - bh * z) / 2 - minY * z
@@ -1857,7 +1857,7 @@ window.addEventListener('drop', (e) => {
     toast('无法读取拖入文件，请改用「添加文件」')
     return
   }
-  if (paths.some(p => /\.refboard$/i.test(p))) {
+  if (paths.some(p => /\.(refboard|pur)$/i.test(p))) {
     handleIncomingPaths(paths, screenToWorld(e.clientX, e.clientY))
     return
   }
@@ -2646,11 +2646,13 @@ async function newBoard() {
 }
 
 async function openProject(filePath) {
+  if (typeof filePath==='string' && /\.pur$/i.test(filePath)) return window.PurImport.open(filePath)
   try {
     commitAllTextEdits()
     if (hasUnsavedChanges() && !(await window.api.confirmDiscard())) return
     const result = await window.api.openProject(filePath)
     if (!result) return
+    if (result.purPath) return window.PurImport.open(result.purPath, true)
     await loadBoard(result.data)
     state.projectPath = result.path
     setProjectLabel(result.path)
@@ -2875,7 +2877,7 @@ window.addEventListener('keydown', e => {
 
 window.addEventListener('keydown', e => {
   if (window.RefSettings?.isOpen()) return
-  if (document.querySelector('.upscale-dialog[open]')) return
+  if (document.querySelector('dialog[open]')) return
   const tag = e.target?.tagName || ''
   if (['SELECT','TEXTAREA'].includes(tag) || (tag === 'INPUT' && !e.target.readOnly) || e.target?.isContentEditable) {
     if (e.key === 'Escape') { e.target.blur(); setTool('select') }
@@ -3089,6 +3091,7 @@ ctxmenu.addEventListener('click', async (e) => {
       break
     }
     case 'open': openAddDialog(); break
+    case 'import-pur': window.PurImport.open(); break
     case 'paste-image': pasteClipboardImage(); break
     default: break
   }
@@ -3108,10 +3111,10 @@ async function openAddDialog() {
 }
 
 async function handleIncomingPaths(paths, at) {
-  const projects = paths.filter(p => /\.refboard$/i.test(p))
+  const projects = paths.filter(p => /\.(refboard|pur)$/i.test(p))
   if (projects.length > 1) { toast('请一次打开一个工程'); return }
   if (projects.length && !(await openProject(projects[0]))) return
-  const media = paths.filter(p => !/\.refboard$/i.test(p))
+  const media = paths.filter(p => !/\.(refboard|pur)$/i.test(p))
   if (media.length) addPaths(media, at)
 }
 $('#btn-open-project').addEventListener('click', () => openProject())

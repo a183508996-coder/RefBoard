@@ -3,7 +3,7 @@
 ## 环境
 
 - Windows 10/11 x64。
-- Node.js 22.12+，npm。
+- Node.js 24+，npm。
 - Electron 45.5.0 与 electron-builder 26.18.0，由 lockfile 固定。
 - Windows PowerShell 用于生成多尺寸 ICO、写入并验证 EXE 图标资源。
 
@@ -36,7 +36,7 @@ npm run pack
 npm run dist:exe
 ```
 
-先构建上述目录，再使用 electron-builder portable 目标封装为 `release/RefBoard-0.3.4-x64.exe`。此文件无需安装；启动时释放运行文件，应用设置仍保存在当前 Windows 用户的应用数据目录。
+先构建上述目录，再使用 electron-builder portable 目标封装为 `release/RefBoard-0.3.5-x64.exe`。此文件无需安装；启动时释放运行文件，应用设置仍保存在当前 Windows 用户的应用数据目录。
 
 单文件不是把 Electron 变成原生小程序，文件体积仍包含 Chromium、Electron 和解码依赖。首次解包也会占用临时磁盘空间。
 
@@ -64,4 +64,8 @@ RGB 画面验证：隔离用户数据目录后可设置 REFBOARD_RENDER_OFFSCREE
 
 剪贴板回归：tests/clipboard-image.test.cjs 验证空内容、持久存储和重复粘贴。tools/clipboard-test-helper.cjs 仅供测试，使用 Electron ClipboardItem 向系统剪贴板写入测试图片，并在内存中保存、重建及恢复原剪贴板，不打包到应用中。
 
-实际剪贴板集成测试：node tests/clipboard-e2e.cjs portable "release/RefBoard-0.3.4-x64.exe"。通过独立测试用户目录和离屏合成启动 EXE，覆盖 Ctrl+V、透明度、文本粘贴、快捷键修改、工程重开及原有 56 项界面检查。结果保存在 work/test-results。测试期间会写入测试剪贴板内容，结束时恢复原剪贴板。
+实际剪贴板集成测试：node tests/clipboard-e2e.cjs portable "release/RefBoard-0.3.5-x64.exe"。通过独立测试用户目录和离屏合成启动 EXE，覆盖 Ctrl+V、透明度、文本粘贴、快捷键修改、工程重开及原有 56 项界面检查。结果保存在 work/test-results。测试期间会写入测试剪贴板内容，结束时恢复原剪贴板。
+
+PureRef 导入使用随 Electron 提供的 node:sqlite，无需额外数据库软件。tests/pur-import.test.cjs 验证容器校验、工作线程、取消清理、重复图片、坐标变换、矩形裁剪、分组和纯文本转换。解析器不运行 PureRef。
+
+实际 EXE 验证：`node tests/pur-e2e.cjs portable release/RefBoard-0.3.5-x64.exe C:/path/to/fixture.pur 318 312`。最后两个参数为无警告图片场景夹具的对象数和独立素材数。使用隔离测试目录，核对大场景适应、图片解码、工程重开、原文件保护；并生成裁剪/翻转/旋转/透明度场景做像素检查，覆盖错误文件、取消和原有界面回归。夹具不随源码分发。

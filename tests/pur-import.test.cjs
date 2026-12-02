@@ -1,0 +1,31 @@
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('fs/promises'),os=require('os'),path=require('path')
+const {header,transform,placement,textOnly}=require('../pur-import'),{createPurImporter}=require('../pur-service'),{matrix,bounds,createPur}=require('./pur-fixtures.cjs')
+async function workspace(t){const dir=await fs.mkdtemp(path.join(os.tmpdir(),'refboard-pur-'));t.after(()=>fs.rm(dir,{recursive:true,force:true,maxRetries:3,retryDelay:100}));return dir}
+test('Qt transform and placement retain rotation, mirror, crop and center; invalid transforms are rejected',()=>{
+ assert.deepEqual(transform(matrix([0,2,-3,0,40,90])),[0,2,-3,0,40,90])
+ assert.deepEqual(placement([0,2,-3,0,40,90],{x:0,y:0,w:100,h:80}),{x:-180,y:70,w:200,h:240,rot:90,flipY:false})
+ assert.equal(placement([1,0,0,-1,0,0],{x:0,y:0,w:100,h:80}).flipY,true)
+ assert.throws(()=>transform(Buffer.alloc(4)),/变换/)
+ assert.throws(()=>placement([1,0,1,1,0,0],{x:0,y:0,w:100,h:80}),/倾斜/)
+ assert.throws(()=>header(Buffer.alloc(256),256),/支持/)
+ assert.equal(textOnly('<style>secret</style><p>A &amp; B<br>你好</p>'),'A & B\n你好')
+})
+test('2.x worker imports duplicate placements, nested transforms, rectangular crops and plain notes without changing source',async t=>{
+ const dir=await workspace(t),file=path.join(dir,'fixture.pur');createPur(file,{groups:[{id:10,matrix:[2,0,0,2,100,200]}],items:[{id:1,image:1,parent:10},{id:2,image:1,matrix:[0,1,-1,0,400,300],bounds:bounds(-40,-30,80,60)}],notes:[{id:3,text:'<p>Note &lt;b&gt;</p>'}]})
+ const original=await fs.readFile(file),result=await createPurImporter(path.join(dir,'imports')).run(file)
+ assert.equal(result.summary.imageAssets,1);assert.equal(result.summary.imageItems,2);assert.equal(result.summary.notes,1)
+ assert.equal(result.data.items[0].x,0);assert.equal(result.data.items[0].y,120);assert.equal(result.data.items[0].w,200)
+ assert.equal(result.data.items[1].rot,90);assert.deepEqual(result.data.items[1].purRaster,{x:10,y:10,w:80,h:60,flipY:false,opacity:1})
+ assert.equal(result.data.items[0].path,result.data.items[1].path);assert.equal(result.data.items[2].text,'Note <b>')
+ assert.deepEqual(await fs.readFile(file),original);assert.equal((await fs.readdir(result.assetDir)).includes('scene.sqlite'),false)
+})
+test('corrupt containers and missing linked images fail without leaving temporary import folders',async t=>{
+ const dir=await workspace(t),file=path.join(dir,'bad.pur'),root=path.join(dir,'imports');createPur(file);const b=await fs.readFile(file);b[b.length-1]^=1;await fs.writeFile(file,b)
+ await assert.rejects(createPurImporter(root).run(file),/校验失败/);assert.deepEqual(await fs.readdir(root),[])
+ createPur(file,{images:[{id:1,width:100,height:80,data:null,format:'PNG',source:'https://example.invalid/not-downloaded.png'}]})
+ await assert.rejects(createPurImporter(root).run(file),/外链图片/);assert.deepEqual(await fs.readdir(root),[])
+})
+test('imports serialize and cancellation preserves the source and cleans staging',async t=>{
+ const dir=await workspace(t),file=path.join(dir,'cancel.pur'),root=path.join(dir,'imports');createPur(file);const service=createPurImporter(root),promise=service.run(file)
+ await assert.rejects(service.run(file),/等待/);await service.cancel();await assert.rejects(promise,/取消/);assert.deepEqual(await fs.readdir(root),[]);assert.ok((await fs.stat(file)).size>108)
+})

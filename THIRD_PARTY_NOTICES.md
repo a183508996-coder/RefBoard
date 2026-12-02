@@ -1,5 +1,7 @@
 # 第三方依赖说明
 
+PureRef 2.x 文件格式的互操作实现参考 LazyRef（MIT）的公开格式文档。该项目的完整致谢和许可保留在 `assets/licenses/LazyRef-MIT.txt`。RefBoard 的只读解析器为独立实现。
+
 RefBoard 的程序包包含 Electron/Chromium 运行时及 HEIC/HEIF 解码依赖。第三方组件不因本项目的 MIT 声明而改变其许可。
 
 - Electron：运行时目录的 `LICENSE`。

@@ -1,3 +1,5 @@
+RefBoard 0.3.5：新增 PureRef 2.0/2.1 .pur 导入。保留原文件，导入后保存为 .refboard。详见 CHANGES-0.3.5.txt 与 docs/PUR-IMPORT.md。
+
 RefBoard 0.3.4：Ctrl+V 粘贴截图/剪贴板图片，支持右键入口。输入框正常粘贴文字。本地新版，尚未发布 GitHub。
 
 RefBoard 0.3.3：I 吸色并复制 RGB；H 居中图片/视频；全景视频空格播放暂停。详见 CHANGES-0.3.3.txt。
@@ -23,7 +25,7 @@ RefBoard 源码说明
 
 运行
 ----
-1. 安装 Node.js 22.12 以上
+1. 安装 Node.js 24 以上
 2. 在源码目录执行：npm ci
 3. 启动：npm start
 

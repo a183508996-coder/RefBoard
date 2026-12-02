@@ -18,6 +18,7 @@
     <div class="tb-actions">
       <button id="btn-new-project" class="tb-btn" title="新建画布 (Ctrl+N)">新建画布</button>
       <button id="btn-open-project" class="tb-btn" title="打开工程 (Ctrl+J)">打开工程</button>
+      <button id="btn-import-pur" class="tb-btn" title="导入 PureRef .pur 场景">导入 .pur</button>
       <button id="btn-settings" class="tb-btn" title="设置与快捷键">设置</button>
       <button id="btn-arrange" class="tb-btn" title="排布与对齐 (G)">排布</button>
       <button id="btn-pin" class="tb-btn" title="窗口置顶 (Ctrl+T)">置顶</button>
@@ -173,6 +174,7 @@
   <div id="ctxmenu" class="ctxmenu hidden">
     <button data-act="new-project">新建画布 (Ctrl+N)</button>
     <button data-act="open-project">打开工程… (Ctrl+J)</button>
+    <button data-act="import-pur">导入 PureRef .pur…</button>
     <button data-act="paste-image">粘贴剪贴板图片 (Ctrl+V)</button>
     <button data-act="settings">设置与快捷键…</button>
     <button data-act="arrange">排布与对齐…</button>
@@ -254,6 +256,8 @@
   </section>
 
   <div id="toast" class="toast"></div>
+  <dialog id="pur-progress" class="pur-dialog"><h3>导入 PureRef</h3><p id="pur-status">选择 .pur 文件…</p><progress id="pur-meter"></progress><p class="pur-note">原文件保持不变。导入后请保存为 .refboard 工程。</p><button id="pur-cancel">取消导入</button></dialog>
+  <dialog id="pur-result" class="pur-dialog"><h3>PureRef 导入完成</h3><p id="pur-result-count"></p><ul id="pur-warnings"></ul><p class="pur-note">内嵌素材已提取到应用数据目录。请按 Ctrl+S 保存工程；迁移电脑时需同时保留这些素材。</p><button id="pur-result-close">完成</button></dialog>
 
   <button id="exit-fullscreen" class="pano-btn fullscreen-exit" title="退出应用全屏">退出全屏</button>
   <script src="shortcuts.js"></script>
@@ -263,6 +267,7 @@
   <script src="pano-video.js"></script>
   <script src="image-upscale.js"></script>
   <script src="fullview.js"></script>
+  <script src="pur-ui.js"></script>
   <script src="app.js"></script>
   <script src="settings.js"></script>
 </body>

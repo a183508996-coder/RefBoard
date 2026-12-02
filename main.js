@@ -13,6 +13,8 @@ const { readPanoramaMetadata } = require('./panorama-info')
 const { resolveInstaPair } = require('./insta-pair')
 const { captureFrame } = require('./color-sampler')
 const { saveClipboardImage } = require('./clipboard-image')
+const { createPurImporter } = require('./pur-service')
+let purImporter
 ipcMain.handle('video:panoramaSources', (_e, file) => resolveInstaPair(file))
 if (process.env.REFBOARD_TEST_USER_DATA) {
   app.setPath('userData', process.env.REFBOARD_TEST_USER_DATA)
@@ -30,7 +32,7 @@ let pendingRestore = null
 let currentProjectPath = null
 let rebuilding = false
 let demoSent = false
-const projectArgument = args => args.find(arg => typeof arg === 'string' && path.isAbsolute(arg) && /\.refboard$/i.test(arg)) || null
+const projectArgument = args => args.find(arg => typeof arg === 'string' && path.isAbsolute(arg) && /\.(refboard|pur)$/i.test(arg)) || null
 let pendingOpenProject = projectArgument(process.argv)
 
 function prefsFile() {
@@ -319,7 +321,7 @@ ipcMain.handle('dialog:openFiles', async () => {
         name: '图片与视频',
         extensions: ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif', 'svg',
           'heic', 'heif',
-          'mp4', 'mov', 'webm', 'm4v', 'ogv', 'insv', 'refboard']
+          'mp4', 'mov', 'webm', 'm4v', 'ogv', 'insv', 'refboard', 'pur']
       },
       { name: '全部文件', extensions: ['*'] }
     ]
@@ -339,6 +341,7 @@ ipcMain.handle('project:save', async (_e, data, filePath, saveAs = false) => {
     if (result.canceled || !result.filePath) return null
     target = result.filePath
   }
+  if (/\.pur$/i.test(target)) throw Error('导入的 PureRef 场景请另存为 .refboard，不能覆盖 .pur 原文件')
   await saveAtomic(target, data)
   currentProjectPath = target
   return target
@@ -347,16 +350,17 @@ ipcMain.handle('project:save', async (_e, data, filePath, saveAs = false) => {
 ipcMain.handle('project:new', () => { currentProjectPath = null; return true })
 ipcMain.handle('project:open', async (_event, requestedPath) => {
   let filePath = typeof requestedPath === 'string' ? requestedPath : null
-  if (filePath && (!path.isAbsolute(filePath) || !/\.refboard$/i.test(filePath))) throw new Error('请选择本地 .refboard 工程文件')
+  if (filePath && (!path.isAbsolute(filePath) || !/\.(refboard|pur)$/i.test(filePath))) throw new Error('请选择本地 .refboard 或 .pur 工程文件')
   if (!filePath) {
     const result = await dialog.showOpenDialog(win, {
       title: '打开参考板',
       properties: ['openFile'],
-      filters: [{ name: 'RefBoard 工程', extensions: ['refboard'] }]
+      filters: [{ name: '参考板工程', extensions: ['refboard', 'pur'] }]
     })
     if (result.canceled || !result.filePaths.length) return null
     filePath = result.filePaths[0]
   }
+  if (/\.pur$/i.test(filePath)) return { purPath: filePath }
   const raw = await fsp.readFile(filePath, 'utf8')
   const data = validateBoard(JSON.parse(raw.replace(/^\uFEFF/, '')))
   currentProjectPath = filePath
@@ -397,6 +401,22 @@ ipcMain.handle('clipboard:write', async (_e, text) => {
 ipcMain.handle('clipboard:pasteImage', async (event) => {
   if (!win || win.isDestroyed() || event.sender !== win.webContents) throw new Error('画布窗口已关闭')
   return saveClipboardImage(clipboard, app.getPath('userData'), nativeImage)
+})
+
+ipcMain.handle('pur:import', async (event, filePath) => {
+  if (!win || win.isDestroyed() || event.sender !== win.webContents) throw Error('画布窗口已关闭')
+  if (!filePath) {
+    const result=await dialog.showOpenDialog(win,{title:'导入 PureRef 场景',properties:['openFile'],filters:[{name:'PureRef 场景',extensions:['pur']}]})
+    if(result.canceled||!result.filePaths.length)return null
+    filePath=result.filePaths[0]
+  }
+  if(typeof filePath!=='string'||!path.isAbsolute(filePath)||!filePath.toLowerCase().endsWith('.pur'))throw Error('请选择本地 .pur 文件')
+  purImporter ||= createPurImporter(path.join(app.getPath('userData'),'pur-imports'))
+  return purImporter.run(filePath,progress=>{if(!win?.isDestroyed())win?.webContents.send('pur:progress',progress)})
+})
+ipcMain.handle('pur:cancel', async event => {
+  if(event.sender!==win?.webContents)throw Error('画布窗口已关闭')
+  await purImporter?.cancel();return true
 })
 
 // ---------------------------------------------------------------------------

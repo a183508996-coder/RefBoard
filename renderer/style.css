@@ -1476,3 +1476,10 @@ body.win-moving {
 .settings-feedback { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 6px 12px; padding: 11px 16px 13px; border-top: 1px solid var(--settings-line); color: #a9adb7; font-size: 12px; flex-shrink: 0; }
 .settings-dialog .settings-feedback button { padding: 2px 0; border: none; background: transparent; color: #9fc9fc; font-size: 12px; }
 .settings-dialog .settings-feedback button:hover { color: #d6e9ff; text-decoration: underline; background: transparent; }
+
+.pur-dialog { width: min(520px,85vw); max-height: 80vh; overflow: auto; background: #25272d; color: #edf0f6; border: 1px solid #555b66; border-radius: 12px; padding: 24px; box-shadow: 0 16px 80px #0009; font: 13px/1.7 sans-serif; }
+.pur-dialog::backdrop { background: #0008; }
+.pur-dialog progress { width: 100%; height: 12px; accent-color: #73b7e8; }
+.pur-dialog button { color: #edf0f6; background: #3b414c; border: 1px solid #596271; padding: 6px 18px; border-radius: 6px; cursor: pointer; }
+.pur-dialog .pur-note { color: #b4bcc9; font-size: 12px; }
+.pur-dialog ul:empty { display: none; }

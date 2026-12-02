@@ -32,7 +32,7 @@
     for (const s of data.ink || []) {
       if (!s || !Array.isArray(s.p) || s.p.some(p => !Array.isArray(p) || p.length !== 2 || !p.every(Number.isFinite))) throw new Error('工程笔迹坐标错误')
     }
-    return { ...data, items, camera: { x: finite(data.camera?.x), y: finite(data.camera?.y), zoom: clamp(finite(data.camera?.zoom, 1), 0.02, 24) } }
+    return { ...data, items, camera: { x: finite(data.camera?.x), y: finite(data.camera?.y), zoom: clamp(finite(data.camera?.zoom, 1), 0.001, 24) } }
   }
   function anchorOffset(it) {
     const a = anchor(it.anchor) || { x: 0.5, y: 0.5 }
