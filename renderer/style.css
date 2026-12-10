@@ -1435,31 +1435,6 @@ body.fullview-open #viewport {
   pointer-events: none;
 }
 
-/* Zoomed far out: a folder becomes an icon-only thumbnail. Text at that size
-   is unreadable mush, and the glyph has grown to stay legible (see
-   updateFolderScale in app.js). */
-body.far-zoom .item.folder .folder-name,
-body.far-zoom .item.folder .folder-meta,
-body.far-zoom .item.folder .folder-count {
-  display: none;
-}
-
-body.far-zoom .item.folder .folder-card {
-  align-items: center;
-  justify-content: center;
-  padding: 4px;
-  gap: 0;
-}
-
-body.far-zoom .item.folder .folder-head {
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  gap: 0;
-}
-
 /* Right-button drag moves the window (see startWindowDrag in app.js). The move
    cursor makes it obvious that the whole board is the grip, not just the bar. */
 body.win-moving,
@@ -1483,3 +1458,24 @@ body.win-moving {
 .pur-dialog button { color: #edf0f6; background: #3b414c; border: 1px solid #596271; padding: 6px 18px; border-radius: 6px; cursor: pointer; }
 .pur-dialog .pur-note { color: #b4bcc9; font-size: 12px; }
 .pur-dialog ul:empty { display: none; }
+
+/* Folder content responds to card size; compact labels remain readable. */
+.item.folder .folder-card { gap:calc(4px * var(--folder-unit,1)); padding:calc(10px * var(--folder-unit,1)) calc(12px * var(--folder-unit,1)); border-radius:calc(10px * var(--folder-unit,1)); }
+.item.folder .folder-head { gap:calc(8px * var(--folder-unit,1)); }
+.item.folder .folder-name { font-size:calc(13.5px * var(--folder-unit,1)); flex-shrink:0; }
+.item.folder .folder-count,.item.folder .folder-meta { font-size:calc(10.5px * var(--folder-unit,1)); }
+.item.folder .folder-count { line-height:calc(15px * var(--folder-unit,1)); padding:calc(1px * var(--folder-unit,1)) calc(7px * var(--folder-unit,1)); }
+.item.folder.folder-compact .folder-card { overflow:visible; padding:0; align-items:center; justify-content:center; gap:0; }
+.item.folder.folder-compact .folder-head { justify-content:center; align-items:center; width:100%; height:100%; }
+.item.folder.folder-compact .folder-count,.item.folder.folder-compact .folder-meta { display:none; }
+.item.folder.folder-compact .folder-name { position:absolute; top:100%; left:50%; transform:translateX(-50%); margin-top:var(--folder-label-gap); width:max-content; max-width:calc(200px / var(--zoom,1)); padding:calc(3px / var(--zoom,1)) calc(6px / var(--zoom,1)); border-radius:calc(4px / var(--zoom,1)); font-size:calc(11px / var(--zoom,1)); line-height:1.4; background:#20232bf0; text-shadow:0 1px 3px #000; }
+.textbar { position:fixed; left:50%; bottom:22px; transform:translateX(-50%); display:flex; align-items:center; gap:8px; max-width:calc(100vw - 32px); padding:10px 14px; border:1px solid #4a515d; border-radius:10px; background:#252930f5; box-shadow:0 5px 24px #0006; z-index:1400; font-size:12px; color:#e1e6ee; flex-wrap:wrap; }
+.textbar.with-video { bottom:90px; }
+.textbar.hidden { display:none; }
+.textbar label { display:flex; align-items:center; gap:6px; white-space:nowrap; }
+.textbar input { border:1px solid #535d6d; border-radius:5px; background:#171b22; color:#e7edf5; padding:5px; font:inherit; }
+.textbar input[type=number] { width:66px; }
+.textbar input[type=color] { width:34px; height:29px; padding:2px; cursor:pointer; }
+.textbar #text-color-hex { width:82px; }
+.textbar button { background:#363e4c; border:1px solid #566172; border-radius:5px; padding:5px 8px; color:#edf2fa; cursor:pointer; }
+.textbar-hint { font-size:11px; color:#a5b0c0; }

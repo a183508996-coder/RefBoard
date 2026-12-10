@@ -1,3 +1,5 @@
+RefBoard 0.3.7：文件夹名称/图标适配缩放、收起不加载素材、文字字号与颜色样式栏。详见 CHANGES-0.3.7.txt。
+
 RefBoard 0.3.6：支持网页图片直接拖到画布/文件夹，自动保存为本地素材。详见 CHANGES-0.3.6.txt 和 docs/WEB-DROP.md。
 
 RefBoard 0.3.5：新增 PureRef 2.0/2.1 .pur 导入。保留原文件，导入后保存为 .refboard。详见 CHANGES-0.3.5.txt 与 docs/PUR-IMPORT.md。

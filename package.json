@@ -1,6 +1,6 @@
 {
   "name": "refboard",
-  "version": "0.3.6",
+  "version": "0.3.7",
   "description": "Reference board for images and video, built on Electron",
   "main": "main.js",
   "author": {

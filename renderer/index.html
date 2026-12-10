@@ -70,6 +70,17 @@
   </div>
 
   <!-- Empty state -->
+  <div id="textbar" class="textbar hidden" role="group" aria-label="文字样式">
+    <span class="textbar-label">文字</span>
+    <button id="text-smaller" type="button" title="减小字号">A−</button>
+    <label>字号 <input id="text-size" type="number" min="8" max="400" step="1" value="28" aria-label="文字字号" /></label>
+    <button id="text-larger" type="button" title="增大字号">A＋</button>
+    <label>颜色 <input id="text-color" type="color" value="#ffffff" aria-label="文字颜色" /></label>
+    <input id="text-color-hex" type="text" maxlength="7" value="#ffffff" aria-label="文字颜色十六进制值" spellcheck="false" />
+    <span class="textbar-hint">拖角点缩放 · Alt 拖动改换行宽度</span>
+  </div>
+
+  <!-- Empty state -->
   <div id="empty-hint" class="empty-hint">
     <div class="eh-title">把参考素材拖进来</div>
     <div class="eh-sub">图片 PNG / JPG / WebP / GIF / BMP / AVIF / SVG　·　视频 MP4 / MOV / WebM / M4V</div>
@@ -185,6 +196,7 @@
     <button data-act="ocr">框选取字…</button>
     <button data-act="folder">新建文件夹</button>
     <button data-act="toggle-folder">展开 / 收起</button>
+    <button data-act="rename-folder">重命名文件夹…</button>
     <div class="ctx-sep"></div>
     <button data-act="fit">适应窗口</button>
     <button data-act="reset">重置视图</button>

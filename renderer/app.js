@@ -17,6 +17,7 @@ const toastEl = $('#toast')
 const ocrPanel = $('#ocr-panel')
 const ocrTextEl = $('#ocr-text')
 const ocrInfoEl = $('#ocr-info')
+const textStyle = { fontSize: 28, color: '#ffffff' }
 
 const IMAGE_EXT = ['png', 'jpg', 'jpeg', 'webp', 'gif', 'bmp', 'avif', 'svg', 'heic', 'heif']
 const HEIC_EXT = ['heic', 'heif']
@@ -104,7 +105,8 @@ async function heicToObjectUrl(filePath) {
 
 // Point a board item's <img>/<video> at its file, decoding HEIC first if needed
 function loadMedia(it) {
-  if (!it || !it.media) return
+  if (!it || !it.media || it.hidden || it.disposed) return
+  it.ready = new Promise(resolve => { it.resolveReady = resolve })
   if (it.type === 'video' || !isHeic(it.path)) {
     it.media.src = toFileURL(it.path)
     return
@@ -179,12 +181,8 @@ function applyCamera() {
   updateFolderScale()
 }
 
-/* The folder glyph is a fixed size in world units, so zooming out shrinks it
-   into an unreadable blob. Instead it adapts to the zoom: it grows in world
-   units as the camera pulls back so it never drops below a legible size on
-   screen, and it is capped against the card so it can never overflow. Below a
-   threshold the card stops showing labels at all and just shows the icon —
-   at that size the text was only noise anyway. */
+/* Folder content scales with its card. Small on-screen cards retain a readable
+   icon and name instead of silently hiding the name. */
 function updateFolderScale(only) {
   const z = Math.max(0.001, state.cam.zoom)
   const far = z < 0.6
@@ -202,16 +200,17 @@ function updateFolderScale(only) {
 
 function sizeFolderGlyph(f, z) {
   if (!f.glyphEl) return
-  const card = Math.min(f.w, f.h)
-  // 0 → icon keeps its design size, 1 → icon scales with the card / legibility
-  const t = Math.min(1, Math.max(0, (0.78 - z) / 0.36))
-  const proportional = Math.max(card * 0.42, 22 / z)
-  let size = (1 - t) * 34 + t * proportional
-  size = Math.min(size, Math.max(12, card * 0.66))
-  if (Math.abs((f.glyphSize || 0) - size) < 0.5) return
+  const key=f.w+','+f.h+','+z
+  if(f.presentationKey===key)return
+  f.presentationKey=key
+  const unit = Math.max(.1, Math.min(f.w / FOLDER_W, f.h / FOLDER_H))
+  const compact = Math.min(f.w, f.h) * z < 80
+  const size = compact ? 26 / z : 34 * unit
+  f.el.classList.toggle('folder-compact', compact)
+  f.el.style.setProperty('--folder-unit', String(unit))
+  f.el.style.setProperty('--folder-label-gap', Math.max(6/z,(size-f.h)/2+6/z)+'px')
   f.glyphSize = size
-  f.glyphEl.style.width = size + 'px'
-  f.glyphEl.style.height = size + 'px'
+  f.glyphEl.style.width = size + 'px'; f.glyphEl.style.height = size + 'px'
 }
 
 function screenToWorld(clientX, clientY) {
@@ -440,7 +439,7 @@ function createItem(data) {
     h: data.h || 200,
     rot: data.rot || 0,
     z: data.z || ++topZ,
-    sized: !!data.w && !!data.h,
+    sized: !!data.w && !!data.h && data.autoSize !== true,
     pinned: false,
     missing: false,
     hidden: false,
@@ -449,6 +448,7 @@ function createItem(data) {
     tag: BoardCore.label(data.tag),
     anchor: BoardCore.anchor(data.anchor),
     videoTime: Number(data.video?.time) || 0,
+    videoHasTime: Number.isFinite(data.video?.time),
     el,
     media
   }
@@ -465,7 +465,7 @@ function createItem(data) {
   // Natural size on first load
   it.ready = new Promise(resolve => { it.resolveReady = resolve })
   const onMeta = () => {
-    if (it.disposed) return
+    if (it.disposed || it.hidden) return
     it.missing = false
     el.classList.remove('missing')
     const nw = media.naturalWidth || media.videoWidth || 0
@@ -546,7 +546,7 @@ function createItem(data) {
     media.addEventListener('loadedmetadata', () => {
       const d = media.duration
       if (!isFinite(d) || d <= 0) return
-      const t = it.videoTime > 0 ? Math.min(it.videoTime, d) : Math.min(1, d * 0.1)
+      const t = it.videoHasTime ? Math.min(it.videoTime, d) : Math.min(1, d * 0.1)
       try { media.currentTime = t } catch {}
     })
     for (const event of ['timeupdate', 'play', 'pause', 'ended', 'ratechange', 'volumechange', 'seeked']) {
@@ -636,7 +636,7 @@ function createTextItem(data) {
     it.text = box.innerText
     measureText(it)
   })
-  box.addEventListener('blur', () => commitTextEdit(it))
+  box.addEventListener('blur', e => commitTextEdit(it, !!e.relatedTarget?.closest('#textbar')))
   box.addEventListener('keydown', (e) => {
     e.stopPropagation()
     if (e.key === 'Escape') {
@@ -659,14 +659,20 @@ function measureText(it) {
 }
 
 function setTextSize(it, size) {
-  it.fontSize = Math.min(400, Math.max(8, size))
+  if (!it || it.type !== 'text' || !Number.isFinite(Number(size))) return
+  it.fontSize = Math.min(400, Math.max(8, Number(size)))
+  textStyle.fontSize = it.fontSize
   it.box.style.fontSize = it.fontSize + 'px'
   measureText(it)
+  refreshTextUI()
 }
 
 function setTextColor(it, color) {
+  if (!it || it.type !== 'text' || !/^#[\da-f]{6}$/i.test(color)) return
   it.color = color
+  textStyle.color = color
   it.box.style.color = color
+  refreshTextUI()
 }
 
 function startTextEdit(it) {
@@ -682,13 +688,13 @@ function startTextEdit(it) {
   sel.addRange(range)
 }
 
-function commitTextEdit(it) {
+function commitTextEdit(it, keepEmpty = false) {
   if (!it || !it.editing) return
   it.editing = false
   it.el.classList.remove('editing')
   const text = it.box.innerText.replace(/\u00a0/g, ' ').replace(/\n+$/, '')
   it.text = text
-  if (!text.trim()) {
+  if (!text.trim() && !keepEmpty) {
     removeItem(it)
     return
   }
@@ -697,15 +703,19 @@ function commitTextEdit(it) {
 }
 
 function commitAllTextEdits() {
-  for (const it of state.items) {
-    if (it.type === 'text' && it.editing) it.box.blur()
+  for (const it of [...state.items]) {
+    if (it.type === 'text') {
+      if (it.editing) it.box.blur()
+      else if (!it.text.trim()) removeItem(it)
+    }
+    if (it.type === 'folder' && it.nameEl.isContentEditable) it.nameEl.blur()
   }
 }
 
 function createTextAt(clientX, clientY) {
   const p = screenToWorld(clientX, clientY)
   setTool('select')
-  const it = createTextItem({ x: p.x, y: p.y - 18, w: 320, z: ++topZ })
+  const it = createTextItem({ x: p.x, y: p.y - 18, w: 320, z: ++topZ, ...textStyle })
   selectOnly(it, false)
   startTextEdit(it)
   return it
@@ -919,10 +929,11 @@ function attachPanoBadge(it) {
 }
 
 async function updatePanoramaBadge(it) {
+  if (it.hidden || it.disposed) return
   const request = (it.panoRequest || 0) + 1
   it.panoRequest = request
   const metadata = await window.api.panoramaInfo(it.path)
-  if (it.disposed || request !== it.panoRequest) return
+  if (it.hidden || it.disposed || request !== it.panoRequest) return
   if (BoardCore.isPanorama(it.natW, it.natH, metadata)) attachPanoBadge(it)
   else { it.pano = false; it.badge?.remove(); it.badge = null }
 }
@@ -988,6 +999,7 @@ function createFolderItem(data) {
   nameEl.className = 'folder-name'
   nameEl.spellcheck = false
   nameEl.textContent = data.name || '新建文件夹'
+  nameEl.title = '双击重命名文件夹'
 
   const meta = document.createElement('div')
   meta.className = 'folder-meta'
@@ -1049,6 +1061,7 @@ function createFolderItem(data) {
 
 function updateFolderMeta(f) {
   if (!f || f.type !== 'folder') return
+  f.nameEl.title = f.name+' · 双击重命名'
   const kids = f.children.filter((k) => k && state.items.includes(k))
   if (kids.length !== f.children.length) f.children = kids
   f.countEl.textContent = String(kids.length)
@@ -1062,9 +1075,12 @@ function updateFolderMeta(f) {
 function hideItem(it) {
   if (!it || it.hidden) return
   it.hidden = true
+  it.panoRequest = (it.panoRequest || 0) + 1
+  it.resolveReady?.()
   if (it.media) {
     if (it.type === 'video') {
-      it.videoTime = it.media.currentTime || it.videoTime || 0
+      it.videoTime = Number.isFinite(it.media.currentTime) ? it.media.currentTime : (it.videoTime || 0)
+      it.videoHasTime = true
       try { it.media.pause() } catch {}
     }
     try {
@@ -1097,6 +1113,12 @@ function folderAt(clientX, clientY) {
     .sort((a, b) => b.z - a.z)
   for (const f of list) {
     if (p.x >= f.x && p.x <= f.x + f.w && p.y >= f.y && p.y <= f.y + f.h) return f
+    if (f.el.classList.contains('folder-compact')) {
+      for (const node of [f.glyphEl, f.nameEl]) {
+        const r=node.getBoundingClientRect()
+        if(clientX>=r.left && clientX<=r.right && clientY>=r.top && clientY<=r.bottom)return f
+      }
+    }
   }
   return null
 }
@@ -1163,8 +1185,16 @@ function layoutFolderChildren(f) {
 function openFolder(f) {
   if (!f || f.type !== 'folder') return
   f.open = true
+  const unsized=f.children.filter(k=>k&&!k.sized&&k.media)
   layoutFolderChildren(f)
   for (const k of f.children) if (k) showItem(k)
+  const initial=unsized.map(it=>({it,x:it.x,y:it.y}))
+  Promise.all(unsized.map(it=>it.ready)).then(()=>{
+    if(!f.open||!state.items.includes(f)||!initial.length)return
+    if(initial.some(({it,x,y})=>it.disposed||it.hidden||it.folder!==f||it.x!==x||it.y!==y))return
+    for(const {it} of initial)it.posSet=false
+    layoutFolderChildren(f)
+  })
   updateFolderMeta(f)
   refreshEmptyHint()
 }
@@ -1212,11 +1242,13 @@ function startFolderRename(f) {
     el.contentEditable = 'false'
     const text = el.textContent.replace(/\u00a0/g, ' ').replace(/\s+/g, ' ').trim()
     if (commit && text) {
-      f.name = text
-      el.textContent = text
+      f.name = text.slice(0,120)
+      el.textContent = f.name
     } else {
       el.textContent = prev
     }
+    el.title = f.name+' · 双击重命名'
+    updateFolderScale(f)
   }
   const onBlur = () => finish(true)
   const onKey = (e) => {
@@ -1415,7 +1447,7 @@ async function addPathsToFolder(f, paths) {
       toast(`不支持的文件：${basename(p)}`)
       continue
     }
-    const size = await probeSize(p)
+    const size = f.open ? await probeSize(p) : null
     if (!state.items.includes(f)) return
     let w = 320
     let h = 200
@@ -1429,12 +1461,11 @@ async function addPathsToFolder(f, paths) {
       path: p,
       x: f.x,
       y: f.y,
-      w,
-      h,
+      ...(size ? {w,h} : {}),
       z: ++topZ,
       defer: true
     })
-    it.sized = true
+    it.sized = !!size
     it.posSet = false
     it.natW = size ? size.w : null
     it.natH = size ? size.h : null
@@ -1618,7 +1649,7 @@ function startMove(e, clickedItem) {
     }
 
     // A click (no drag) on a folder opens or closes it
-    if (!moved && clickedItem && clickedItem.type === 'folder' && !ev.shiftKey && !ev.ctrlKey) {
+    if (!moved && clickedItem && clickedItem.type === 'folder' && !ev.shiftKey && !ev.ctrlKey && !e.target.closest('.folder-name')) {
       toggleFolder(clickedItem)
     }
   }
@@ -1628,7 +1659,7 @@ function startMove(e, clickedItem) {
 
 function startResize(e, it, pos) {
   const start = screenToWorld(e.clientX, e.clientY)
-  const o = { x: it.x, y: it.y, w: it.w, h: it.h, ratio: it.w / it.h }
+  const o = { x: it.x, y: it.y, w: it.w, h: it.h, ratio: it.w / it.h, fontSize: it.fontSize }
 
   const anchors = {
     se: [o.x, o.y],
@@ -1657,6 +1688,7 @@ function startResize(e, it, pos) {
     else if (pos === 'ne') { it.x = ax; it.y = ay - h }
     else { it.x = ax - w; it.y = ay }
 
+    if(it.type==='text'&&!ev.altKey)setTextSize(it,o.fontSize*w/o.w)
     layout(it)
     if (it.type === 'text') measureText(it)
   }
@@ -2514,6 +2546,7 @@ function openFullViewForSelection() {
 }
 
 function refreshVideoUI() {
+  refreshTextUI()
   const it = currentVideo()
   if (!it) {
     vidbar.classList.add('hidden')
@@ -2526,6 +2559,27 @@ function refreshVideoUI() {
   vb.rate.value = String(it.media.playbackRate)
   vb.time.textContent = `${fmtTime(it.media.currentTime)} / ${fmtTime(it.media.duration || 0)}`
 }
+
+function selectedTexts() { return [...state.sel].filter(it=>it.type==='text'&&!it.hidden&&!it.disposed) }
+function refreshTextUI() {
+  const bar=$('#textbar'),list=selectedTexts()
+  bar.classList.toggle('hidden',!list.length)
+  bar.classList.toggle('with-video',!!currentVideo())
+  if(!list.length)return
+  const size=$('#text-size'),color=$('#text-color'),hex=$('#text-color-hex')
+  if(document.activeElement!==size)size.value=list.every(it=>it.fontSize===list[0].fontSize)?String(Math.round(list[0].fontSize*100)/100):''
+  size.placeholder='多种'
+  const rgb=getComputedStyle(list[0].box).color.match(/[\d.]+/g)
+  const value=rgb&&rgb.length>=3?'#'+rgb.slice(0,3).map(n=>Math.round(Number(n)).toString(16).padStart(2,'0')).join(''):'#ffffff'
+  if(document.activeElement!==color)color.value=value
+  if(document.activeElement!==hex)hex.value=value
+}
+function applyTextSize(value) { for(const it of selectedTexts())setTextSize(it,value) }
+$('#text-size').addEventListener('input',e=>{const n=Number(e.target.value);if(n>=8&&n<=400)applyTextSize(n)})
+$('#text-size').addEventListener('change',e=>{const n=Number(e.target.value);if(Number.isFinite(n)&&n>0)applyTextSize(n);e.target.value=selectedTexts()[0]?.fontSize||textStyle.fontSize})
+for(const [id,factor] of [['text-smaller',1/1.125],['text-larger',1.125]])$('#'+id).addEventListener('click',()=>{for(const it of selectedTexts())setTextSize(it,Math.round(it.fontSize*factor))})
+$('#text-color').addEventListener('input',e=>{for(const it of selectedTexts())setTextColor(it,e.target.value)})
+$('#text-color-hex').addEventListener('change',e=>{const value=e.target.value.trim();if(/^#[\da-f]{6}$/i.test(value)){for(const it of selectedTexts())setTextColor(it,value)}else{toast('请输入六位十六进制颜色，例如 #4a9eff');e.target.value=selectedTexts()[0]?.color||textStyle.color}})
 
 function stepFrame(dir) {
   const it = currentVideo()
@@ -2625,6 +2679,7 @@ function serialize() {
         id: it.id,
         type: it.type,
         path: it.path,
+        autoSize: !it.sized || undefined,
         tag: it.tag || undefined,
         anchor: it.anchor || undefined,
         video: it.type === 'video' ? { time: it.hidden ? it.videoTime : it.media.currentTime, rate: it.media.playbackRate, muted: it.media.muted, loop: it.media.loop } : undefined,
@@ -2804,10 +2859,11 @@ async function loadBoard(data) {
       tag: d.tag,
       anchor: d.anchor,
       video: d.video,
+      autoSize: d.autoSize,
       defer
     })
-    it.sized = true
-    it.posSet = true
+    it.sized = d.autoSize !== true
+    it.posSet = d.autoSize !== true
     layout(it)
     missing.push(d.path)
     if (d.id != null) byId.set(d.id, it)
@@ -2975,7 +3031,7 @@ window.addEventListener('blur', () => {
 // Anything that owns the right button itself: controls, text, fly-out panels.
 const NO_WIN_DRAG =
   'button, input, textarea, select, option, [contenteditable="true"],' +
-  ' .panel, .rail, .ctxmenu, .pano, .fullview'
+  ' .panel, .rail, .ctxmenu, .pano, .fullview, .textbar'
 
 let ctxSuppressedUntil = 0
 
@@ -3083,6 +3139,7 @@ viewport.addEventListener('contextmenu', (e) => {
   ocrBtn.textContent = ocrReady ? '框选取字…' : '框选取字（需图片）'
 
   const folderBtn = menu.querySelector('[data-act="toggle-folder"]')
+  menu.querySelector('[data-act="rename-folder"]').style.display = ctxTarget?.type==='folder' ? '' : 'none'
   folderBtn.style.display = ctxTarget && ctxTarget.type === 'folder' ? '' : 'none'
   if (ctxTarget && ctxTarget.type === 'folder') {
     folderBtn.textContent = ctxTarget.open ? '收起文件夹' : `展开文件夹（${ctxTarget.children.length}）`
@@ -3113,6 +3170,7 @@ ctxmenu.addEventListener('click', async (e) => {
       break
     }
     case 'folder': newFolder(screenToWorld(ctxPos.x, ctxPos.y)); break
+    case 'rename-folder': if(ctxTarget?.type==='folder'){selectOnly(ctxTarget,false);startFolderRename(ctxTarget)};break
     case 'toggle-folder': toggleFolder(ctxTarget); break
     case 'fit': fitAll(); break
     case 'reset': resetView(); break
